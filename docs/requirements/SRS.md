@@ -31,3 +31,19 @@ for example property or ICT management).
 | FR-11 | Import legacy records and produce a validation report | M6 | Must |
 | FR-12 | Back up the database nightly and support a tested restore | M6 | Must |
 
+## 3. Non-functional requirements
+
+| ID | Attribute | Measurable requirement | Design decision it drives |
+|----|-----------|------------------------|---------------------------|
+| NFR-01 | Performance | 95% of requests complete within 2 s on the workshop LAN with 10 concurrent users; triage suggestions within 0.5 s | Indexed SQLite, server-side paging, lightweight TF-IDF instead of a large language model |
+| NFR-02 | Usability | Mean SUS score of 70 or more; median time to log a fault and print a report at least 30% below the baseline; English and French labels | Form keeps the familiar legacy report layout; autocomplete; bilingual interface |
+| NFR-03 | Reliability | Nightly backup and a monthly restore test; recovery point 24 h or less, recovery time 4 h or less | Single database file with online backup to the workshop file server |
+| NFR-04 | Scalability | 20,000 assets and 50,000 requests without breaching NFR-01 | Stateless API and a repository layer, so storage can move to PostgreSQL later |
+| NFR-05 | Security | Deny-by-default RBAC; scrypt password hashes; passwords of at least 15 characters; lockout after 5 failures; no high-severity OWASP ZAP findings | Security middleware runs before every route; parameterized queries; Content-Security-Policy |
+| NFR-06 | Maintainability | Each module testable on its own; every change merged by pull request citing a requirement ID; all tests pass before merge | Modular folders, Git branching workflow, automated tests |
+
+## 4. Traceability
+
+Each requirement links to a Unit 2 SMART goal: G1 efficiency (FR-04, FR-07, NFR-02), G2 effectiveness
+(FR-03 to FR-05), G3 satisfaction (NFR-02), G4 security (FR-01, FR-02, FR-06, FR-10, NFR-05),
+G5 data (FR-11, FR-12). Tests in `tests/` are named after the requirement they verify.
