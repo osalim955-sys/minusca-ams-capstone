@@ -1,0 +1,38 @@
+%% AMS v0.3 - three-tier layered client-server architecture (Mermaid source)
+flowchart TB
+  subgraph Users
+    T[Technician]:::u
+    A[Administrator]:::u
+    V[Viewer]:::u
+  end
+  subgraph P[Presentation tier]
+    UI[Browser SPA - HTML/CSS/JS, EN/FR]
+  end
+  subgraph S[Application tier - Node.js / Express on workshop server]
+    RP[HTTPS reverse proxy]
+    MW[Security middleware: session, CSRF, RBAC, rate limit, validation]
+    M1[M1 Identity & Access]
+    M2[M2 Asset Registry]
+    M3[M3 Fault Logging & Service Requests]
+    M4[M4 Reporting & Dashboard]
+    M5[M5 Triage Advisor]
+    M6[M6 Audit, Backup & Migration]
+    R[Repository / data-access layer]
+  end
+  subgraph D[Data tier]
+    DB[(SQLite database)]
+    FS[(Attachments & reports)]
+    BK[(Nightly backups - file server)]
+  end
+  SMTP[[Mission SMTP relay]]
+  PR[[Network printer]]
+  LEG[[Legacy sources: v3 JSON, Access export]]
+  T & A & V --> UI --> RP --> MW
+  MW --> M1 & M2 & M3 & M4 & M6
+  M3 --> M5
+  M1 & M2 & M3 & M4 & M5 & M6 --> R --> DB
+  M4 --> FS
+  M6 --> BK
+  M4 --> PR
+  M3 --> SMTP
+  LEG --> M6
