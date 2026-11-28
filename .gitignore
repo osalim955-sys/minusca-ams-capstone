@@ -1,0 +1,13 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Runtime data - never commit real mission records
+*.sqlite
+*.db
+data/live/
+uploads/
+backups/
+.env
+*.log
