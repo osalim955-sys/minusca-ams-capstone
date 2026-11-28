@@ -1,0 +1,18 @@
+# Progress Log
+
+| Unit | Milestone | Status |
+|------|-----------|--------|
+| 1 | Topic selected; literature survey and preliminary problem statement | Done |
+| 2 | Project proposal: problem statement, SMART goals, risk register, Gantt chart (M1, Nov 25) | Done |
+| 2 | Instructor feedback addressed: usability measured by effectiveness, efficiency and satisfaction (ISO 9241-11) | Done |
+| 3 | Requirements specified (FR-01 to FR-12, NFR-01 to NFR-06) | Done |
+| 3 | Architecture and module design; repository and branching workflow set up | Done |
+| 3 | Core scaffold with 8 requirement-linked tests passing | Done |
+| 3 | Baseline timings of the current process (activity B) | In progress - due Dec 2 |
+| 4 | Design approval (M2, Dec 9) and AI-assisted build (activity D) | Planned |
+
+## Challenges
+
+- Generative-AI tools are blocked on work computers: development runs on a personal device with synthetic data only.
+- Approval for the network pilot is still pending (risk R6): fallback is an isolated demonstration.
+- Requirements were reconciled across Units 1-3 so the roles, goals and modules match.
