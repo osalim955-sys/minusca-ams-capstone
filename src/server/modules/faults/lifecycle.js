@@ -1,0 +1,35 @@
+'use strict';
+// M3 Fault Logging & Service Requests — lifecycle rules and numbering (FR-04, FR-05, FR-06)
+
+const TRANSITIONS = Object.freeze({
+  OPEN: ['IN_PROGRESS'],
+  IN_PROGRESS: ['AWAITING_PARTS', 'RESOLVED'],
+  AWAITING_PARTS: ['IN_PROGRESS'],
+  RESOLVED: ['CLOSED', 'IN_PROGRESS'],
+  CLOSED: [],
+});
+
+function canTransition(from, to) {
+  return (TRANSITIONS[from] || []).includes(to);
+}
+
+// Service-request numbers are issued from a per-year counter and never reused,
+// even after a deletion (fixes the duplicate-number defect in the interim tool).
+class SrCounter {
+  constructor() {
+    this.lastByYear = new Map();
+  }
+
+  next(year = new Date().getFullYear()) {
+    const n = (this.lastByYear.get(year) || 0) + 1;
+    this.lastByYear.set(year, n);
+    return `SR-${year}-${String(n).padStart(5, '0')}`;
+  }
+}
+
+// Segregation of duties: the person who recommends a write-off cannot approve it.
+function canApproveWriteOff(request, approver) {
+  return approver.role === 'ADMIN' && request.recommendedBy !== approver.id;
+}
+
+module.exports = { TRANSITIONS, canTransition, SrCounter, canApproveWriteOff };
