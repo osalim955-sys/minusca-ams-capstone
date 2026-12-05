@@ -3,9 +3,12 @@
 const path = require('path');
 const express = require('express');
 const { createApp } = require('./app');
+const { brandingRoute } = require('./branding');
 
 const app = createApp();
-app.use(express.static(path.join(__dirname, '..', 'client')));
+const clientDir = path.join(__dirname, '..', 'client');
+app.get('/api/branding', brandingRoute(clientDir));
+app.use(express.static(clientDir));
 
 const port = Number(process.env.PORT) || 8080;
 app.listen(port, '127.0.0.1', () => {
