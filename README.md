@@ -27,6 +27,19 @@ design/         Diagrams (PNG) and diagram sources (Mermaid)
 data/synthetic/ Synthetic test data only
 ```
 
+## Run the demo (synthetic data)
+
+```bash
+cd src
+npm install
+npm run demo
+```
+
+Open http://127.0.0.1:8080 (in GitHub Codespaces, open the forwarded port 8080) and sign in with a
+demo account from `data/synthetic/README.md`. The demo shows the four screens built in Unit 4:
+sign-in (M1), asset register (M2), service requests with the triage advisor (M3, M5) and the
+audit log (M6), in English and French. `npm start` runs the system without demo data.
+
 ## Run the tests
 
 ```bash
