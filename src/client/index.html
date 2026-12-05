@@ -3,14 +3,183 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AMS - FTS ICT Workshop</title>
+  <title>AMS – FTS ICT Workshop</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <!-- Presentation tier placeholder. Views planned for Unit 4: Sign in, Assets,
-       Service Requests, Reports, Dashboard (English / French labels). -->
-  <main>
-    <h1>ICT Asset Management and Service Reporting System</h1>
-    <p>Prototype under construction - see docs/design/architecture.md.</p>
-  </main>
+  <!-- Presentation tier (Figure 1, tier 1). All data comes from the REST API; the browser holds no records. -->
+  <div class="demo-strip" data-i18n="demoStrip">Demo environment – synthetic data only</div>
+
+  <section id="signin" class="signin" aria-labelledby="signin-title">
+    <div class="signin-card">
+      <div class="signin-head">
+        <div class="brand">
+          <img class="logo logo-large" src="" alt="" data-logo hidden>
+          <span class="brand-mark" aria-hidden="true" data-logo-fallback>AMS</span>
+          <div>
+            <h1 id="signin-title" data-i18n="appName">Asset Management and Service Reporting</h1>
+            <p class="brand-unit" data-i18n="unit">FTS ICT Workshop, Logbase</p>
+          </div>
+        </div>
+      </div>
+      <div class="signin-body">
+        <form id="signin-form" class="form" novalidate>
+          <label for="username" data-i18n="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password" data-i18n="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <p id="signin-error" class="msg msg-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary" data-i18n="signIn">Sign in</button>
+        </form>
+      </div>
+      <div class="signin-foot">
+        <span data-i18n="language">Language</span>
+        <button type="button" class="lang-btn" data-lang="en">English</button>
+        <button type="button" class="lang-btn" data-lang="fr">Français</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand brand-small">
+        <img class="logo logo-small" src="" alt="" data-logo hidden>
+        <span class="brand-mark" aria-hidden="true" data-logo-fallback>AMS</span>
+        <span class="topbar-title" data-i18n="unitShort">FTS ICT Workshop</span>
+      </div>
+      <nav class="tabs" aria-label="Main">
+        <button type="button" class="tab" data-view="assets" data-i18n="tabAssets">Assets</button>
+        <button type="button" class="tab" data-view="requests" data-i18n="tabRequests">Service requests</button>
+        <button type="button" class="tab" data-view="audit" data-i18n="tabAudit" data-admin-only>Audit log</button>
+      </nav>
+      <div class="who">
+        <span id="who-name"></span>
+        <span id="who-role" class="role-chip"></span>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="fr">FR</button>
+        <button type="button" id="signout" class="btn btn-quiet" data-i18n="signOut">Sign out</button>
+      </div>
+    </header>
+
+    <p id="flash" class="flash" role="status" aria-live="polite" hidden></p>
+
+    <!-- M2 Asset Registry -->
+    <main id="view-assets" class="view" hidden>
+      <div class="view-head">
+        <h2 data-i18n="assetsTitle">Asset register</h2>
+        <input id="asset-search" type="search" class="search" data-i18n-placeholder="searchAssets" placeholder="Search barcode, model, section">
+      </div>
+      <div class="split">
+        <div class="panel panel-wide">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th data-i18n="barcode">Barcode</th>
+                <th data-i18n="model">Model</th>
+                <th data-i18n="category">Category</th>
+                <th data-i18n="section">Section</th>
+                <th data-i18n="status">Status</th>
+              </tr>
+            </thead>
+            <tbody id="asset-rows"></tbody>
+          </table>
+          <p id="asset-empty" class="empty" data-i18n="noAssets" hidden>No assets match your search.</p>
+        </div>
+        <aside class="panel" data-editor-only>
+          <h3 data-i18n="registerAsset">Register an asset</h3>
+          <form id="asset-form" class="form" novalidate>
+            <label for="a-barcode" data-i18n="barcode">Barcode</label>
+            <input id="a-barcode" name="barcode" required maxlength="24">
+            <label for="a-model" data-i18n="model">Model</label>
+            <input id="a-model" name="model" required maxlength="80">
+            <label for="a-category" data-i18n="category">Category</label>
+            <select id="a-category" name="category">
+              <option value="Laptop" data-i18n="catLaptop">Laptop</option>
+              <option value="Desktop" data-i18n="catDesktop">Desktop</option>
+              <option value="Printer" data-i18n="catPrinter">Printer</option>
+              <option value="Network" data-i18n="catNetwork">Network</option>
+              <option value="Peripheral" data-i18n="catPeripheral">Peripheral</option>
+            </select>
+            <label for="a-section" data-i18n="section">Section</label>
+            <input id="a-section" name="section" maxlength="60">
+            <button type="submit" class="btn btn-primary" data-i18n="registerBtn">Register asset</button>
+          </form>
+        </aside>
+        <aside class="panel panel-note" data-viewer-only hidden>
+          <h3 data-i18n="readOnlyTitle">Read-only access</h3>
+          <p data-i18n="readOnlyBody">Your role can view records but not change them.</p>
+        </aside>
+      </div>
+    </main>
+
+    <!-- M3 Fault Logging & Service Requests + M5 Triage Advisor -->
+    <main id="view-requests" class="view" hidden>
+      <div class="view-head">
+        <h2 data-i18n="requestsTitle">Service requests</h2>
+      </div>
+      <div class="split split-reverse">
+        <aside class="panel" data-editor-only>
+          <h3 data-i18n="logFault">Log a fault</h3>
+          <form id="sr-form" class="form" novalidate>
+            <label for="sr-asset" data-i18n="asset">Asset</label>
+            <select id="sr-asset" name="barcode" required></select>
+            <label for="sr-desc" data-i18n="faultDesc">What is wrong?</label>
+            <textarea id="sr-desc" name="description" rows="3" maxlength="500" required></textarea>
+            <button type="button" id="triage-btn" class="btn btn-secondary" data-i18n="suggestBtn">Suggest a fault class</button>
+            <div id="triage" class="triage" hidden>
+              <p class="triage-head" data-i18n="advisory">Advisory suggestion: you decide</p>
+              <p id="triage-summary" class="triage-summary"></p>
+              <p class="triage-sub" data-i18n="similarCases">Most similar resolved cases</p>
+              <ol id="triage-cases" class="triage-cases"></ol>
+            </div>
+            <div class="row">
+              <div>
+                <label for="sr-class" data-i18n="faultClass">Fault class</label>
+                <select id="sr-class" name="faultClass"></select>
+              </div>
+              <div>
+                <label for="sr-priority" data-i18n="priority">Priority</label>
+                <select id="sr-priority" name="priority"></select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" data-i18n="logBtn">Log fault</button>
+          </form>
+        </aside>
+        <aside class="panel panel-note" data-viewer-only hidden>
+          <h3 data-i18n="readOnlyTitle">Read-only access</h3>
+          <p data-i18n="readOnlyBody">Your role can view records but not change them.</p>
+        </aside>
+        <div class="panel panel-wide panel-plain">
+          <ol id="sr-list" class="jobs"></ol>
+          <p id="sr-empty" class="empty" data-i18n="noRequests" hidden>No service requests yet.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- M6 Audit -->
+    <main id="view-audit" class="view" hidden>
+      <div class="view-head">
+        <h2 data-i18n="auditTitle">Audit log</h2>
+        <button type="button" id="verify-btn" class="btn btn-secondary" data-i18n="verifyBtn">Verify the chain</button>
+      </div>
+      <p id="verify-result" class="verify" hidden></p>
+      <div class="panel panel-wide">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-i18n="when">When</th>
+              <th data-i18n="who">Who</th>
+              <th data-i18n="action">Action</th>
+              <th data-i18n="record">Record</th>
+              <th data-i18n="hash">Hash (links to previous entry)</th>
+            </tr>
+          </thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
 </body>
 </html>

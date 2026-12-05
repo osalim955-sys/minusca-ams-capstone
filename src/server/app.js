@@ -1,36 +1,58 @@
 'use strict';
 // AMS — Express application (layered: routes -> module services -> repository)
-// Design-stage scaffold: an in-memory repository stands in for SQLite until Unit 4.
+// Unit 4 initial build: an in-memory repository stands in for SQLite; the route and
+// module layers do not change when the storage layer is swapped (NFR-04).
 const express = require('express');
 const crypto = require('crypto');
 const { ROLES, hashPassword, verifyPassword, registerFailure, isLocked, requireRole } = require('./middleware/auth');
-const { canTransition, SrCounter, canApproveWriteOff } = require('./modules/faults/lifecycle');
+const { TRANSITIONS, canTransition, SrCounter, canApproveWriteOff } = require('./modules/faults/lifecycle');
 const { AuditLog } = require('./modules/audit/auditLog');
+const { buildIndex, suggest } = require('./modules/triage/triage');
 
-function createApp({ users = [] } = {}) {
+const FAULT_CLASSES = Object.freeze(['HARDWARE', 'SOFTWARE', 'NETWORK', 'PRINTER', 'PERIPHERAL']);
+const PRIORITIES = Object.freeze(['HIGH', 'MEDIUM', 'LOW']);
+const BARCODE_PATTERN = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
+const ALL_ROLES = [ROLES.ADMIN, ROLES.TECHNICIAN, ROLES.VIEWER];
+const EDITORS = [ROLES.ADMIN, ROLES.TECHNICIAN];
+
+// Input validation (NFR-05): trim, bound the length, reject anything that is not text.
+function cleanText(value, max) {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, max);
+}
+
+function createApp({ users = [], assets = [], resolvedCases = [], requests = [] } = {}) {
   const app = express();
   app.use(express.json({ limit: '100kb' }));
 
   const db = { users: new Map(), sessions: new Map(), assets: new Map(), srs: new Map(), writeOffs: new Map() };
   const audit = new AuditLog();
   const counter = new SrCounter();
+  const triageIndex = buildIndex(resolvedCases);
   users.forEach((u) => db.users.set(u.username, { ...u, hash: hashPassword(u.password) }));
+
+  const srView = (sr) => {
+    const asset = db.assets.get(sr.barcode);
+    return { ...sr, model: asset ? asset.model : null, allowedNext: TRANSITIONS[sr.status] || [] };
+  };
 
   // Security headers (NFR-05)
   app.use((req, res, next) => {
-    res.set('Content-Security-Policy', "default-src 'self'");
+    res.set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
     res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Referrer-Policy', 'no-referrer');
     next();
   });
 
-  // Session lookup from bearer token (cookie-based sessions in production build)
+  // Session lookup from bearer token (HttpOnly cookie sessions in the production build)
   app.use((req, res, next) => {
     const token = (req.get('authorization') || '').replace('Bearer ', '');
+    req.token = token;
     req.user = db.sessions.get(token) || null;
     next();
   });
 
-  // M1 Identity & Access
+  // ---------------- M1 Identity & Access (FR-01, NFR-05) ----------------
   app.post('/api/auth/login', (req, res) => {
     const { username, password } = req.body || {};
     const user = db.users.get(username);
@@ -43,46 +65,102 @@ function createApp({ users = [] } = {}) {
     }
     user.failedAttempts = 0;
     const token = crypto.randomBytes(32).toString('hex');
-    db.sessions.set(token, { id: user.id, username, role: user.role });
+    db.sessions.set(token, { id: user.id, username, role: user.role, name: user.name || username });
     audit.append({ actor: username, action: 'LOGIN', target: username });
-    return res.json({ token, role: user.role });
+    return res.json({ token, role: user.role, username, name: user.name || username });
   });
 
-  // M2 Asset Registry
-  app.post('/api/assets', requireRole(ROLES.ADMIN, ROLES.TECHNICIAN), (req, res) => {
-    const { barcode, model, category, section } = req.body || {};
-    if (!barcode || !model) return res.status(400).json({ error: 'barcode and model are required' });
-    if (db.assets.has(barcode)) return res.status(409).json({ error: 'Barcode already registered' });
-    const asset = { barcode, model, category, section, status: 'IN_SERVICE' };
+  app.post('/api/auth/logout', requireRole(...ALL_ROLES), (req, res) => {
+    db.sessions.delete(req.token);
+    audit.append({ actor: req.user.username, action: 'LOGOUT', target: req.user.username });
+    return res.json({ ok: true });
+  });
+
+  app.get('/api/me', requireRole(...ALL_ROLES), (req, res) => res.json(req.user));
+
+  // ---------------- M2 Asset Registry (FR-03) ----------------
+  const addAsset = (input, actor) => {
+    const barcode = cleanText(input.barcode, 24).toUpperCase();
+    const model = cleanText(input.model, 80);
+    if (!BARCODE_PATTERN.test(barcode) || !model) return { status: 400, body: { error: 'A valid barcode and model are required' } };
+    if (db.assets.has(barcode)) return { status: 409, body: { error: 'Barcode already registered' } };
+    const asset = {
+      barcode,
+      model,
+      category: cleanText(input.category, 40),
+      section: cleanText(input.section, 60),
+      status: 'IN_SERVICE',
+    };
     db.assets.set(barcode, asset);
-    audit.append({ actor: req.user.username, action: 'ASSET_CREATED', target: barcode });
-    return res.status(201).json(asset);
+    audit.append({ actor, action: 'ASSET_CREATED', target: barcode });
+    return { status: 201, body: asset };
+  };
+
+  app.post('/api/assets', requireRole(...EDITORS), (req, res) => {
+    const result = addAsset(req.body || {}, req.user.username);
+    return res.status(result.status).json(result.body);
   });
 
-  app.get('/api/assets/:barcode', requireRole(ROLES.ADMIN, ROLES.TECHNICIAN, ROLES.VIEWER), (req, res) => {
+  app.get('/api/assets', requireRole(...ALL_ROLES), (req, res) => {
+    const q = cleanText(req.query.q, 60).toLowerCase();
+    const list = [...db.assets.values()].filter(
+      (a) => !q || [a.barcode, a.model, a.category, a.section].some((f) => String(f || '').toLowerCase().includes(q)),
+    );
+    return res.json(list);
+  });
+
+  app.get('/api/assets/:barcode', requireRole(...ALL_ROLES), (req, res) => {
     const asset = db.assets.get(req.params.barcode);
     return asset ? res.json(asset) : res.status(404).json({ error: 'Not found' });
   });
 
-  // M3 Fault Logging & Service Requests
-  app.post('/api/srs', requireRole(ROLES.ADMIN, ROLES.TECHNICIAN), (req, res) => {
-    const { barcode, description } = req.body || {};
-    if (!db.assets.has(barcode)) return res.status(400).json({ error: 'Unknown asset' });
-    const sr = { number: counter.next(), barcode, description, status: 'OPEN', history: [] };
+  // ---------------- M3 Fault Logging & Service Requests (FR-04, FR-05, FR-06) ----------------
+  const addRequest = (input, actor) => {
+    const barcode = cleanText(input.barcode, 24).toUpperCase();
+    const description = cleanText(input.description, 500);
+    if (!db.assets.has(barcode)) return { status: 400, body: { error: 'Unknown asset' } };
+    if (description.length < 5) return { status: 400, body: { error: 'Describe the fault (at least 5 characters)' } };
+    const faultClass = FAULT_CLASSES.includes(input.faultClass) ? input.faultClass : null;
+    const priority = PRIORITIES.includes(input.priority) ? input.priority : 'MEDIUM';
+    const sr = {
+      number: counter.next(),
+      barcode,
+      description,
+      faultClass,
+      priority,
+      status: 'OPEN',
+      loggedBy: actor,
+      loggedAt: new Date().toISOString(),
+      history: [],
+    };
     db.srs.set(sr.number, sr);
-    audit.append({ actor: req.user.username, action: 'SR_CREATED', target: sr.number });
-    return res.status(201).json(sr);
+    audit.append({ actor, action: 'SR_CREATED', target: sr.number });
+    return { status: 201, body: sr };
+  };
+
+  const moveRequest = (sr, to, actor) => {
+    if (!canTransition(sr.status, to)) return { status: 409, body: { error: `Cannot move from ${sr.status} to ${to}` } };
+    sr.history.push({ from: sr.status, to, by: actor, at: new Date().toISOString() });
+    sr.status = to;
+    audit.append({ actor, action: 'SR_STATUS', target: sr.number, detail: { to } });
+    return { status: 200, body: sr };
+  };
+
+  app.get('/api/srs', requireRole(...ALL_ROLES), (req, res) => {
+    const list = [...db.srs.values()].map(srView).reverse();
+    return res.json(list);
   });
 
-  app.patch('/api/srs/:number/status', requireRole(ROLES.ADMIN, ROLES.TECHNICIAN), (req, res) => {
+  app.post('/api/srs', requireRole(...EDITORS), (req, res) => {
+    const result = addRequest(req.body || {}, req.user.username);
+    return res.status(result.status).json(result.status === 201 ? srView(result.body) : result.body);
+  });
+
+  app.patch('/api/srs/:number/status', requireRole(...EDITORS), (req, res) => {
     const sr = db.srs.get(req.params.number);
     if (!sr) return res.status(404).json({ error: 'Not found' });
-    const { to } = req.body || {};
-    if (!canTransition(sr.status, to)) return res.status(409).json({ error: `Cannot move from ${sr.status} to ${to}` });
-    sr.history.push({ from: sr.status, to, by: req.user.username, at: new Date().toISOString() });
-    sr.status = to;
-    audit.append({ actor: req.user.username, action: 'SR_STATUS', target: sr.number, detail: { to } });
-    return res.json(sr);
+    const result = moveRequest(sr, (req.body || {}).to, req.user.username);
+    return res.status(result.status).json(result.status === 200 ? srView(result.body) : result.body);
   });
 
   app.post('/api/assets/:barcode/write-off', requireRole(ROLES.TECHNICIAN, ROLES.ADMIN), (req, res) => {
@@ -104,11 +182,29 @@ function createApp({ users = [] } = {}) {
     return res.json(wo);
   });
 
-  // M6 Audit integrity check
+  // ---------------- M5 Triage Advisor (FR-09) — advisory only ----------------
+  app.post('/api/triage/suggest', requireRole(...EDITORS), (req, res) => {
+    const description = cleanText((req.body || {}).description, 500);
+    if (description.length < 5) return res.status(400).json({ error: 'Describe the fault first' });
+    return res.json(suggest(triageIndex, description, 3));
+  });
+
+  // ---------------- M6 Audit (FR-10) ----------------
+  app.get('/api/audit', requireRole(ROLES.ADMIN), (req, res) => {
+    const list = audit.entries.map(({ seq, at, actor, action, target, hash, prevHash }) => ({ seq, at, actor, action, target, hash, prevHash }));
+    return res.json(list.reverse());
+  });
   app.get('/api/audit/verify', requireRole(ROLES.ADMIN), (req, res) => res.json(audit.verify()));
+
+  // ---------------- Synthetic demo data (never real mission records) ----------------
+  assets.forEach((a) => addAsset(a, 'system (demo seed)'));
+  requests.forEach((r) => {
+    const created = addRequest(r, r.loggedBy || 'system (demo seed)');
+    if (created.status === 201) (r.moves || []).forEach((to) => moveRequest(created.body, to, r.loggedBy || 'system (demo seed)'));
+  });
 
   app.locals.audit = audit;
   return app;
 }
 
-module.exports = { createApp };
+module.exports = { createApp, FAULT_CLASSES, PRIORITIES };

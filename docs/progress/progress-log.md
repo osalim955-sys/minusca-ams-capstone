@@ -9,7 +9,9 @@
 | 3 | Architecture and module design; repository and branching workflow set up | Done |
 | 3 | Core scaffold with 8 requirement-linked tests passing | Done |
 | 3 | Baseline timings of the current process (activity B) | In progress - due Dec 2 |
-| 4 | Design approval (M2, Dec 9) and AI-assisted build (activity D) | Planned |
+| 4 | CI pipeline: GitHub Actions runs the tests and dependency audit on every push (PR #1) | Done |
+| 4 | Initial build: bilingual sign-in, asset register, service requests with triage, audit log (v0.4.0) | Done |
+| 4 | Design approval (M2, Dec 9) and system demonstration video | In progress |
 
 ## Challenges
 
