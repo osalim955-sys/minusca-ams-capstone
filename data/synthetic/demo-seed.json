@@ -1,0 +1,34 @@
+{
+  "_note": "SYNTHETIC DEMO DATA ONLY. No real MINUSCA staff, assets or service requests. Passwords are demo-only and meet the 15-character rule (NFR-05).",
+  "users": [
+    { "id": "u-admin", "username": "admin.demo", "name": "Demo Administrator", "password": "river-cedar-lantern-41", "role": "ADMIN" },
+    { "id": "u-tech", "username": "tech.demo", "name": "Demo Technician", "password": "copper-harbor-meadow-27", "role": "TECHNICIAN" },
+    { "id": "u-viewer", "username": "viewer.demo", "name": "Demo Viewer", "password": "amber-delta-willow-58", "role": "VIEWER" }
+  ],
+  "assets": [
+    { "barcode": "DEMO-LT-0101", "model": "Dell Latitude 5420", "category": "Laptop", "section": "Supply Chain" },
+    { "barcode": "DEMO-LT-0102", "model": "HP EliteBook 840 G8", "category": "Laptop", "section": "Human Resources" },
+    { "barcode": "DEMO-DT-0201", "model": "Dell OptiPlex 7090", "category": "Desktop", "section": "Finance" },
+    { "barcode": "DEMO-PR-0301", "model": "HP LaserJet M507", "category": "Printer", "section": "Engineering" },
+    { "barcode": "DEMO-PR-0302", "model": "HP LaserJet MFP M528", "category": "Printer", "section": "Medical" },
+    { "barcode": "DEMO-NW-0401", "model": "Cisco Catalyst 9200 switch", "category": "Network", "section": "Communications" }
+  ],
+  "requests": [
+    { "barcode": "DEMO-PR-0301", "description": "Paper jam in tray 2, printer stops after every page", "faultClass": "PRINTER", "priority": "MEDIUM", "loggedBy": "tech.demo", "moves": ["IN_PROGRESS"] },
+    { "barcode": "DEMO-LT-0102", "description": "Laptop battery drains in under one hour", "faultClass": "HARDWARE", "priority": "LOW", "loggedBy": "tech.demo", "moves": [] }
+  ],
+  "resolvedCases": [
+    { "sr": "SR-2025-00041", "description": "Laptop will not power on, no charging light", "faultClass": "HARDWARE", "priority": "HIGH" },
+    { "sr": "SR-2025-00057", "description": "Ecran noir au demarrage, le portable ne s'allume pas", "faultClass": "HARDWARE", "priority": "HIGH" },
+    { "sr": "SR-2025-00063", "description": "Printer paper jam in tray 2", "faultClass": "PRINTER", "priority": "MEDIUM" },
+    { "sr": "SR-2025-00071", "description": "Imprimante bourrage papier dans le bac", "faultClass": "PRINTER", "priority": "MEDIUM" },
+    { "sr": "SR-2025-00088", "description": "Printer prints faded pages, toner low warning", "faultClass": "PRINTER", "priority": "LOW" },
+    { "sr": "SR-2025-00092", "description": "Outlook keeps asking for password after account migration", "faultClass": "SOFTWARE", "priority": "MEDIUM" },
+    { "sr": "SR-2025-00104", "description": "Windows update stuck, computer restarts in a loop", "faultClass": "SOFTWARE", "priority": "HIGH" },
+    { "sr": "SR-2025-00117", "description": "No network connection, cable port light blinking orange", "faultClass": "NETWORK", "priority": "HIGH" },
+    { "sr": "SR-2025-00123", "description": "Wi-Fi drops every few minutes in the office", "faultClass": "NETWORK", "priority": "MEDIUM" },
+    { "sr": "SR-2025-00131", "description": "Keyboard keys not responding, mouse works", "faultClass": "PERIPHERAL", "priority": "LOW" },
+    { "sr": "SR-2025-00138", "description": "Scanner not detected over USB", "faultClass": "PERIPHERAL", "priority": "LOW" },
+    { "sr": "SR-2025-00146", "description": "Laptop overheating and shutting down, fan very loud", "faultClass": "HARDWARE", "priority": "MEDIUM" }
+  ]
+}
