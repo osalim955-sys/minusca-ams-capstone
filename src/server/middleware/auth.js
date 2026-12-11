@@ -12,10 +12,16 @@ function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   return `${salt}:${digest}`;
 }
 
+// A damaged or missing stored hash refuses the sign-in (returns false) rather than
+// throwing, so one corrupt record cannot crash the login route.
 function verifyPassword(password, stored) {
+  if (typeof stored !== 'string') return false;
   const [salt, digest] = stored.split(':');
-  const candidate = crypto.scryptSync(password, salt, 64);
-  return crypto.timingSafeEqual(candidate, Buffer.from(digest, 'hex'));
+  if (!salt || !digest) return false;
+  const expected = Buffer.from(digest, 'hex');
+  if (expected.length !== 64) return false;
+  const candidate = crypto.scryptSync(String(password), salt, 64);
+  return crypto.timingSafeEqual(candidate, expected);
 }
 
 function validateNewPassword(password, blocklist = []) {
