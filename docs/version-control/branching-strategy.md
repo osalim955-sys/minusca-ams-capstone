@@ -29,3 +29,20 @@ Types: `feat`, `fix`, `docs`, `design`, `test`, `chore`. Example:
 Reviewers (the instructor, the supervisor or classmates) are added as collaborators with read access.
 Changes from others arrive as pull requests into `develop` and are reviewed against the checklist in
 `.github/pull_request_template.md`.
+
+## Tags and releases
+
+Each milestone is an annotated tag on `main`, named `v<major>.<minor>.<patch>-<milestone>`, and
+published as a GitHub Release with generated notes, so the instructor can download that exact state.
+
+| Tag | Milestone | Content |
+|-----|-----------|---------|
+| `v0.3.0-design` | Unit 3: design complete | Requirements, architecture, core scaffold, 8 tests |
+| `v0.4.0-build` | Unit 4: initial development | CI pipeline, bilingual screens, API endpoints, 13 tests |
+| `v0.5.0-tested` | Unit 5: testing complete | 34 unit and API tests, coverage gate, three defect fixes |
+| `v1.0.0` | Unit 7/8: final release | Evaluated system and final report |
+
+Release steps: merge `develop` into `main` through a pull request with green CI, tag the merge commit
+(`git tag -a v0.5.0-tested -m "..."`), push the tag (`git push origin v0.5.0-tested`), then publish the
+release from the tag on GitHub (Releases, Draft a new release, Generate release notes).
+Version numbers follow Semantic Versioning: the minor number rises with each unit while the project is pre-1.0.
