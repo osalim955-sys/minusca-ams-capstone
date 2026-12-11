@@ -11,3 +11,7 @@ uploads/
 backups/
 .env
 *.log
+
+# Mission branding (UN emblem / MINUSCA logo) stays on the workshop server only
+src/client/brand/*
+!src/client/brand/README.md
