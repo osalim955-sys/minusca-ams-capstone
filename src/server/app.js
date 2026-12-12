@@ -194,7 +194,13 @@ function createApp({ users = [], assets = [], resolvedCases = [], requests = [] 
     const list = audit.entries.map(({ seq, at, actor, action, target, hash, prevHash }) => ({ seq, at, actor, action, target, hash, prevHash }));
     return res.json(list.reverse());
   });
-  app.get('/api/audit/verify', requireRole(ROLES.ADMIN), (req, res) => res.json(audit.verify()));
+  // Optional ?seq=&hash= compares the chain with a head anchor saved earlier (detects truncation).
+  app.get('/api/audit/verify', requireRole(ROLES.ADMIN), (req, res) => {
+    const { seq, hash } = req.query;
+    const anchor = seq && hash ? { seq: Number(seq), hash: String(hash) } : undefined;
+    return res.json(audit.verify(anchor));
+  });
+  app.get('/api/audit/head', requireRole(ROLES.ADMIN), (req, res) => res.json(audit.head()));
 
   // ---------------- Synthetic demo data (never real mission records) ----------------
   assets.forEach((a) => addAsset(a, 'system (demo seed)'));

@@ -21,5 +21,7 @@ jobs:
         run: npm install
       - name: Run requirement-linked tests (FR/NFR)
         run: npm test
+      - name: Coverage gate (lines 90%, branches 80%, functions 90%)
+        run: npm run coverage
       - name: Block known high-severity vulnerabilities
         run: npm audit --audit-level=high
