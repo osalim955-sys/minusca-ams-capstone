@@ -9,8 +9,10 @@ const TRANSITIONS = Object.freeze({
   CLOSED: [],
 });
 
+// Only the table's own keys count: names such as "constructor" or "__proto__"
+// are inherited from Object.prototype and must be refused, not looked up.
 function canTransition(from, to) {
-  return (TRANSITIONS[from] || []).includes(to);
+  return Object.hasOwn(TRANSITIONS, from) && TRANSITIONS[from].includes(to);
 }
 
 // Service-request numbers are issued from a per-year counter and never reused,
