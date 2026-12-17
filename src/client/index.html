@@ -49,6 +49,7 @@
         <span class="topbar-title" data-i18n="unitShort">FTS ICT Workshop</span>
       </div>
       <nav class="tabs" aria-label="Main">
+        <button type="button" class="tab" data-view="dashboard" data-i18n="tabDashboard">Dashboard</button>
         <button type="button" class="tab" data-view="assets" data-i18n="tabAssets">Assets</button>
         <button type="button" class="tab" data-view="requests" data-i18n="tabRequests">Service requests</button>
         <button type="button" class="tab" data-view="audit" data-i18n="tabAudit" data-admin-only>Audit log</button>
@@ -63,6 +64,27 @@
     </header>
 
     <p id="flash" class="flash" role="status" aria-live="polite" hidden></p>
+
+    <!-- M4 Reporting: dashboard (FR-08) -->
+    <main id="view-dashboard" class="view" hidden>
+      <div class="view-head">
+        <h2 data-i18n="dashTitle">Workshop dashboard</h2>
+        <span id="dash-updated" class="hint"></span>
+      </div>
+      <div class="cards">
+        <div class="card card-high"><p class="card-label" data-i18n="openHigh">Open – high priority</p><p id="d-high" class="card-value">–</p></div>
+        <div class="card card-medium"><p class="card-label" data-i18n="openMedium">Open – medium priority</p><p id="d-medium" class="card-value">–</p></div>
+        <div class="card card-low"><p class="card-label" data-i18n="openLow">Open – low priority</p><p id="d-low" class="card-value">–</p></div>
+        <div class="card"><p class="card-label" data-i18n="awaitingParts">Awaiting parts</p><p id="d-parts" class="card-value">–</p></div>
+        <div class="card"><p class="card-label" data-i18n="medianTurnaround">Median turnaround</p><p id="d-tat" class="card-value">–</p><p id="d-tat-note" class="card-sub"></p></div>
+        <div class="card"><p class="card-label" data-i18n="pendingWriteOffs">Write-offs awaiting approval</p><p id="d-wo" class="card-value">–</p></div>
+        <div class="card"><p class="card-label" data-i18n="assetsRegistered">Assets registered</p><p id="d-assets" class="card-value">–</p></div>
+      </div>
+      <div class="panel">
+        <h3 data-i18n="byStatus">Requests by status</h3>
+        <ul id="d-status" class="bars"></ul>
+      </div>
+    </main>
 
     <!-- M2 Asset Registry -->
     <main id="view-assets" class="view" hidden>
@@ -181,5 +203,8 @@
       </div>
     </main>
   </div>
+
+  <!-- M4 printable A4 service report (FR-07): shown only when printing -->
+  <section id="print-sheet" class="print-sheet" aria-hidden="true"></section>
 </body>
 </html>
