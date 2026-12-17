@@ -15,3 +15,4 @@ backups/
 # Mission branding (UN emblem / MINUSCA logo) stays on the workshop server only
 src/client/brand/*
 !src/client/brand/README.md
+bench-results.json
