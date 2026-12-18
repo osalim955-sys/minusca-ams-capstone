@@ -1,0 +1,14 @@
+.git
+.github
+**/node_modules
+data
+tests
+docs
+design
+src/bench
+src/client/brand/*
+!src/client/brand/README.md
+**/*.db
+**/*.db-*
+coverage
+.env

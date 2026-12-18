@@ -15,10 +15,12 @@ service reporting.
 
 ```
 src/            Application source code
-  server/       Node.js / Express API (middleware + modules M1-M6)
+  server/       Node.js / Express API (middleware + modules M1-M6, repository, config)
   client/       Browser interface
+  bench/        Performance evaluation script (Unit 6)
 tests/          Automated tests, named after requirement IDs
 docs/
+  deployment/   Deployment and configuration guide (Unit 6)
   requirements/ Software Requirements Specification (FR / NFR)
   design/       Architecture and module design
   version-control/ Branching strategy and commit conventions
@@ -36,9 +38,25 @@ npm run demo
 ```
 
 Open http://127.0.0.1:8080 (in GitHub Codespaces, open the forwarded port 8080) and sign in with a
-demo account from `data/synthetic/README.md`. The demo shows the four screens built in Unit 4:
-sign-in (M1), asset register (M2), service requests with the triage advisor (M3, M5) and the
-audit log (M6), in English and French. `npm start` runs the system without demo data.
+demo account from `data/synthetic/README.md`. The demo shows the integrated system: sign-in (M1),
+the workshop dashboard (M4), asset register (M2), service requests with the triage advisor (M3, M5)
+and the numbered, logged service report (M4), and the audit log (M6), in English and French.
+The demo keeps its synthetic data in memory, so every demo starts fresh.
+
+`npm start` runs the system on its SQLite database (`data/live/ams.db`, never committed) without
+demo data. Node.js 22.13 or newer is required.
+
+## Deploy (Unit 6)
+
+The selected deployment is a Docker container on the workshop server behind the HTTPS reverse
+proxy. Settings, prerequisites, first-start, backup, restore and rollback commands are in
+[`docs/deployment/configuration.md`](docs/deployment/configuration.md).
+
+```bash
+docker compose build && docker compose up -d     # from the repository root
+cd src && npm run backup                         # online backup with audit head anchor
+cd src && npm run benchmark                      # performance evaluation (synthetic data)
+```
 
 ## Run the tests
 

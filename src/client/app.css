@@ -302,6 +302,48 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Dashboard (FR-08) ---------- */
+.hint { color: var(--steel); font-size: 0.88rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--mid); border-radius: 10px; padding: 0.85rem 1rem; }
+.card-high { border-top-color: var(--err); }
+.card-medium { border-top-color: var(--amber); }
+.card-low { border-top-color: var(--ok); }
+.card-label { margin: 0; color: var(--steel); font-size: 0.88rem; font-weight: 600; }
+.card-value { margin: 0.2rem 0 0; font-family: var(--display); font-size: 2rem; font-weight: 700; color: var(--navy); }
+.card-sub { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.bar-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 3.5rem; gap: 0.75rem; align-items: center; }
+.bar-label { font-size: 0.92rem; }
+.bar-track { background: var(--pale); border-radius: 999px; height: 0.85rem; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--mid); border-radius: 999px; min-width: 2px; }
+.bar-fill.status-awaiting_parts { background: var(--amber); }
+.bar-fill.status-resolved, .bar-fill.status-closed { background: var(--ok); }
+.bar-value { text-align: right; font-weight: 600; color: var(--navy); }
+.btn-quiet-dark { background: transparent; color: var(--steel); border: 1px solid var(--line); margin-left: auto; }
+.btn-quiet-dark:hover { background: var(--pale); color: var(--navy); }
+
+/* ---------- Printable A4 service report (FR-07) ---------- */
+.print-sheet { display: none; }
 @media print {
-  .topbar, .demo-strip, aside, .job-actions { display: none !important; }
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff; }
+  body > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; color: #000; font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; }
+  .r-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid var(--navy); padding-bottom: 6pt; margin-bottom: 10pt; }
+  .r-head h1 { font-size: 18pt; color: var(--navy); }
+  .r-unit { margin: 0; color: var(--steel); }
+  .r-stamp { display: grid; gap: 2pt; text-align: right; }
+  .print-sheet h2 { font-size: 11.5pt; color: var(--navy); margin: 12pt 0 4pt; border-bottom: 1px solid var(--line); padding-bottom: 2pt; }
+  .r-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 18pt; }
+  .r-field { display: flex; gap: 6pt; }
+  .r-label { color: var(--steel); min-width: 30mm; }
+  .r-value { font-weight: 600; }
+  .r-desc { border: 1px solid var(--line); padding: 6pt; margin: 6pt 0 0; }
+  .r-table { width: 100%; border-collapse: collapse; }
+  .r-table th, .r-table td { border: 1px solid var(--line); padding: 3pt 5pt; text-align: left; }
+  .r-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12pt; margin-top: 28pt; }
+  .r-sign { border-top: 1px solid #000; padding-top: 3pt; font-size: 9pt; }
+  .r-foot { margin-top: 18pt; font-size: 8.5pt; color: var(--steel); border-top: 1px solid var(--line); padding-top: 4pt; }
 }

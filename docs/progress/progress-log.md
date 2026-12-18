@@ -16,6 +16,12 @@
 | 5 | 21 black-box and white-box unit tests (TC-01 to TC-21); 34 tests in total, all passing | Done |
 | 5 | Three defects found by the tests and fixed (TC-10, TC-16, TC-19) | Done |
 | 5 | Coverage gate in CI: 97.98% lines, 83.55% branches; core modules 100% lines (v0.5.0) | Done |
+| 6 | Modules integrated through a repository layer on SQLite (`node:sqlite`); data survives restarts | Done |
+| 6 | FR-07 numbered, logged service-report printing and FR-08 workshop dashboard completed | Done |
+| 6 | Configuration by environment variables, health check, metrics, backup and admin console commands | Done |
+| 6 | Docker image and Compose file; CI builds the image and checks its health on every pull request | Done |
+| 6 | 14 integration tests (TC-22 to TC-35); 50 tests in total, all passing | Done |
+| 6 | Performance evaluation at NFR-04 scale; dashboard median moved to an index after measurement (v0.6.0) | Done |
 
 ## Challenges
 
@@ -24,3 +30,7 @@
 - Requirements were reconciled across Units 1-3 so the roles, goals and modules match.
 - Unit 5: the tests showed that a hash chain cannot detect deletion of its newest entries on its own;
   the newest sequence number and hash are now saved separately and compared (head anchor).
+- Unit 6: Docker Hub was unreachable from the development environment, so the container image is
+  built and health-checked by the CI pipeline instead of locally.
+- Unit 6: the first measurement showed the dashboard sorting every resolved request to find the
+  median turnaround (44 ms per call); storing and indexing the turnaround cut it to about 10 ms.

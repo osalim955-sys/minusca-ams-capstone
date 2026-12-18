@@ -14,9 +14,41 @@ const I18N = {
     signIn: 'Sign in',
     signOut: 'Sign out',
     language: 'Language',
+    tabDashboard: 'Dashboard',
     tabAssets: 'Assets',
     tabRequests: 'Service requests',
     tabAudit: 'Audit log',
+    dashTitle: 'Workshop dashboard',
+    openHigh: 'Open – high priority',
+    openMedium: 'Open – medium priority',
+    openLow: 'Open – low priority',
+    awaitingParts: 'Awaiting parts',
+    medianTurnaround: 'Median turnaround',
+    turnaroundNote: (n) => `Logged to resolved, ${n} resolved requests`,
+    hoursShort: (h) => (h === null ? '–' : `${h} h`),
+    pendingWriteOffs: 'Write-offs awaiting approval',
+    assetsRegistered: 'Assets registered',
+    byStatus: 'Requests by status',
+    updatedAt: (d) => `Updated ${d}`,
+    printBtn: 'Print report',
+    printed: (no, c) => `Report ${no} (copy ${c}) sent to the printer and recorded.`,
+    reportTitle: 'ICT Service Report',
+    reportNo: 'Report no.',
+    copyNo: 'Copy',
+    srNumber: 'Service request',
+    assetDetails: 'Asset',
+    faultDetails: 'Fault',
+    historyTitle: 'Status history',
+    from: 'From',
+    to: 'To',
+    by: 'By',
+    loggedOn: 'Logged on',
+    printedBy: 'Printed by',
+    technicianSign: 'Technician (name and signature)',
+    supervisorSign: 'Supervisor (name and signature)',
+    receivedSign: 'Received by client (name and signature)',
+    printFooter: 'Every printed copy is numbered and recorded in the tamper-evident audit log.',
+    noHistory: 'No status changes yet.',
     assetsTitle: 'Asset register',
     searchAssets: 'Search barcode, model, section',
     barcode: 'Barcode',
@@ -84,9 +116,41 @@ const I18N = {
     signIn: 'Se connecter',
     signOut: 'Se déconnecter',
     language: 'Langue',
+    tabDashboard: 'Tableau de bord',
     tabAssets: 'Actifs',
     tabRequests: 'Demandes de service',
     tabAudit: "Journal d'audit",
+    dashTitle: "Tableau de bord de l'atelier",
+    openHigh: 'Ouvertes – priorité haute',
+    openMedium: 'Ouvertes – priorité moyenne',
+    openLow: 'Ouvertes – priorité basse',
+    awaitingParts: 'En attente de pièces',
+    medianTurnaround: 'Délai médian de traitement',
+    turnaroundNote: (n) => `De la saisie à la résolution, ${n} demandes résolues`,
+    hoursShort: (h) => (h === null ? '–' : `${h} h`),
+    pendingWriteOffs: 'Réformes en attente d’approbation',
+    assetsRegistered: 'Actifs enregistrés',
+    byStatus: 'Demandes par statut',
+    updatedAt: (d) => `Mis à jour ${d}`,
+    printBtn: 'Imprimer le rapport',
+    printed: (no, c) => `Rapport ${no} (copie ${c}) envoyé à l'imprimante et enregistré.`,
+    reportTitle: 'Rapport de service TIC',
+    reportNo: 'Rapport n°',
+    copyNo: 'Copie',
+    srNumber: 'Demande de service',
+    assetDetails: 'Actif',
+    faultDetails: 'Panne',
+    historyTitle: 'Historique des statuts',
+    from: 'De',
+    to: 'À',
+    by: 'Par',
+    loggedOn: 'Saisie le',
+    printedBy: 'Imprimé par',
+    technicianSign: 'Technicien (nom et signature)',
+    supervisorSign: 'Superviseur (nom et signature)',
+    receivedSign: 'Reçu par le client (nom et signature)',
+    printFooter: "Chaque copie imprimée est numérotée et enregistrée dans le journal d'audit infalsifiable.",
+    noHistory: 'Aucun changement de statut.',
     assetsTitle: 'Registre des actifs',
     searchAssets: 'Rechercher code-barres, modèle, section',
     barcode: 'Code-barres',
@@ -154,7 +218,7 @@ const I18N = {
 };
 
 const TRACK = ['OPEN', 'IN_PROGRESS', 'AWAITING_PARTS', 'RESOLVED', 'CLOSED'];
-const state = { token: null, user: null, lang: 'en', view: 'assets', assets: [], srs: [], newBarcode: null };
+const state = { token: null, user: null, lang: 'en', view: 'dashboard', dashboard: null, assets: [], srs: [], newBarcode: null };
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -270,7 +334,7 @@ async function enterApp() {
   $('#signin').hidden = true;
   $('#app').hidden = false;
   await loadData();
-  show('assets');
+  show('dashboard');
 }
 
 // ---------------- Views ----------------
@@ -280,6 +344,7 @@ function show(view) {
   $$('.tab').forEach((b) => (b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   if (view === 'audit') loadAudit();
+  if (view === 'dashboard') loadDashboard();
   render();
 }
 
@@ -295,6 +360,7 @@ async function loadData() {
 function render() {
   renderAssets();
   renderRequests();
+  renderDashboard();
 }
 
 // ---------------- M2 Asset Registry ----------------
@@ -354,6 +420,9 @@ function renderRequests() {
         onclick: () => moveRequest(sr.number, to),
       })));
     }
+    actions.append(el('button', {
+      type: 'button', class: 'btn btn-quiet-dark', text: t('printBtn'), onclick: () => printReport(sr.number),
+    }));
     const last = sr.history[sr.history.length - 1];
     return el('li', { class: `job is-${(sr.priority || 'medium').toLowerCase()}` }, [
       el('div', { class: 'job-top' }, [
@@ -408,6 +477,7 @@ async function logFault(event) {
   $('#triage').hidden = true;
   await loadData();
   render();
+  loadDashboard();
   return flash(t('srSaved')(res.data.number));
 }
 
@@ -416,7 +486,88 @@ async function moveRequest(number, to) {
   if (!res.ok) return flash(res.data.error, true);
   await loadData();
   render();
+  loadDashboard();
   return flash(t('srMoved')(number, t('statuses')[to]));
+}
+
+// ---------------- M4 Reporting: dashboard (FR-08) ----------------
+async function loadDashboard() {
+  const res = await api('GET', '/api/dashboard');
+  if (!res.ok) return;
+  state.dashboard = { ...res.data, loadedAt: new Date() };
+  renderDashboard();
+}
+
+function renderDashboard() {
+  const d = state.dashboard;
+  if (!d) return;
+  const fmt = (n) => Number(n).toLocaleString(state.lang); // 20,000 (en) / 20 000 (fr)
+  $('#d-high').textContent = fmt(d.openByPriority.HIGH);
+  $('#d-medium').textContent = fmt(d.openByPriority.MEDIUM);
+  $('#d-low').textContent = fmt(d.openByPriority.LOW);
+  $('#d-parts').textContent = fmt(d.byStatus.AWAITING_PARTS);
+  $('#d-tat').textContent = t('hoursShort')(d.medianTurnaroundHours);
+  $('#d-tat-note').textContent = t('turnaroundNote')(fmt(d.resolvedCount));
+  $('#d-wo').textContent = fmt(d.pendingWriteOffs);
+  $('#d-assets').textContent = fmt(d.assets);
+  $('#dash-updated').textContent = t('updatedAt')(d.loadedAt.toLocaleTimeString(state.lang));
+  const max = Math.max(1, ...Object.values(d.byStatus));
+  $('#d-status').replaceChildren(...TRACK.map((s) => {
+    const bar = el('span', { class: `bar-fill status-${s.toLowerCase()}` });
+    bar.style.width = `${(d.byStatus[s] / max) * 100}%`; // CSSOM, allowed by the Content-Security-Policy
+    return el('li', { class: 'bar-row' }, [
+      el('span', { class: 'bar-label', text: t('statuses')[s] }),
+      el('span', { class: 'bar-track' }, [bar]),
+      el('span', { class: 'bar-value', text: fmt(d.byStatus[s]) }),
+    ]);
+  }));
+}
+
+// ---------------- M4 Reporting: numbered, logged service report (FR-07) ----------------
+// The server issues the print number and writes the audit entry before anything is printed.
+async function printReport(number) {
+  const res = await api('POST', `/api/srs/${encodeURIComponent(number)}/print`);
+  if (!res.ok) return flash(res.data.error, true);
+  const r = res.data;
+  const sr = r.request;
+  const a = r.asset || {};
+  const field = (label, value) => el('div', { class: 'r-field' }, [el('span', { class: 'r-label', text: label }), el('span', { class: 'r-value', text: value || '–' })]);
+  const when = (iso) => new Date(iso).toLocaleString(state.lang);
+  const history = sr.history.length
+    ? el('table', { class: 'r-table' }, [
+      el('thead', {}, el('tr', {}, [t('from'), t('to'), t('by'), t('when')].map((h) => el('th', { text: h })))),
+      el('tbody', {}, sr.history.map((h) => el('tr', {}, [
+        el('td', { text: t('statuses')[h.from] }), el('td', { text: t('statuses')[h.to] }), el('td', { text: h.by }), el('td', { text: when(h.at) }),
+      ]))),
+    ])
+    : el('p', { text: t('noHistory') });
+  $('#print-sheet').replaceChildren(
+    el('header', { class: 'r-head' }, [
+      el('div', {}, [el('p', { class: 'r-unit', text: t('unit') }), el('h1', { text: t('reportTitle') })]),
+      el('div', { class: 'r-stamp' }, [field(t('reportNo'), r.printNo), field(t('copyNo'), String(r.copy))]),
+    ]),
+    el('section', { class: 'r-grid' }, [
+      field(t('srNumber'), sr.number), field(t('status'), t('statuses')[sr.status]),
+      field(t('loggedBy'), sr.loggedBy), field(t('loggedOn'), when(sr.loggedAt)),
+    ]),
+    el('h2', { text: t('assetDetails') }),
+    el('section', { class: 'r-grid' }, [
+      field(t('barcode'), a.barcode), field(t('model'), a.model), field(t('category'), a.category), field(t('section'), a.section),
+    ]),
+    el('h2', { text: t('faultDetails') }),
+    el('section', { class: 'r-grid' }, [
+      field(t('faultClass'), sr.faultClass ? t('classes')[sr.faultClass] : t('unclassified')),
+      field(t('priority'), t('priorities')[sr.priority]),
+    ]),
+    el('p', { class: 'r-desc', text: sr.description }),
+    el('h2', { text: t('historyTitle') }),
+    history,
+    el('section', { class: 'r-signs' }, [t('technicianSign'), t('supervisorSign'), t('receivedSign')].map((s) => el('div', { class: 'r-sign', text: s }))),
+    el('footer', { class: 'r-foot', text: `${t('printedBy')} ${r.printedBy} · ${when(r.printedAt)} · ${r.printNo} · ${t('printFooter')}` }),
+  );
+  flash(t('printed')(r.printNo, r.copy));
+  window.print();
+  return null;
 }
 
 // ---------------- M6 Audit ----------------

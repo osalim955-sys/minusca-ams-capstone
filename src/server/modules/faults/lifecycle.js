@@ -18,12 +18,15 @@ function canTransition(from, to) {
 // Service-request numbers are issued from a per-year counter and never reused,
 // even after a deletion (fixes the duplicate-number defect in the interim tool).
 class SrCounter {
-  constructor() {
-    this.lastByYear = new Map();
+  // initial: [[year, last]] loaded from the database; onNext: persists each number issued.
+  constructor(initial = [], onNext) {
+    this.lastByYear = new Map(initial);
+    this.onNext = onNext;
   }
 
   next(year = new Date().getFullYear()) {
     const n = (this.lastByYear.get(year) || 0) + 1;
+    if (this.onNext) this.onNext(year, n);
     this.lastByYear.set(year, n);
     return `SR-${year}-${String(n).padStart(5, '0')}`;
   }

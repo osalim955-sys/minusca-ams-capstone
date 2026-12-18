@@ -5,8 +5,10 @@
 const crypto = require('crypto');
 
 class AuditLog {
-  constructor() {
-    this.entries = [];
+  // entries: rows loaded from the database at start-up; onAppend: persists each new entry.
+  constructor({ entries = [], onAppend } = {}) {
+    this.entries = entries.map((e) => Object.freeze({ ...e }));
+    this.onAppend = onAppend;
   }
 
   static hash(entry) {
@@ -29,6 +31,7 @@ class AuditLog {
       prevHash: prev ? prev.hash : 'GENESIS',
     };
     entry.hash = AuditLog.hash(entry);
+    if (this.onAppend) this.onAppend(entry); // saved first: an entry is never shown but not stored
     this.entries.push(Object.freeze(entry));
     return entry;
   }
