@@ -40,6 +40,7 @@ published as a GitHub Release with generated notes, so the instructor can downlo
 | `v0.3.0-design` | Unit 3: design complete | Requirements, architecture, core scaffold, 8 tests |
 | `v0.4.0-build` | Unit 4: initial development | CI pipeline, bilingual screens, API endpoints, 13 tests |
 | `v0.5.0-tested` | Unit 5: testing complete | 34 unit and API tests, coverage gate, three defect fixes |
+| `v0.6.0-integrated` | Unit 6: system integrated | SQLite storage, dashboard, numbered report printing, configuration, Docker image, 50 tests |
 | `v1.0.0` | Unit 7/8: final release | Evaluated system and final report |
 
 Release steps: merge `develop` into `main` through a pull request with green CI, tag the merge commit

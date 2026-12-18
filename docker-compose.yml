@@ -1,0 +1,16 @@
+# Workshop server deployment (Unit 6). The container listens on the server itself only;
+# the HTTPS reverse proxy publishes it to the workshop LAN.
+services:
+  ams:
+    build: .
+    image: ams:0.6.0
+    container_name: ams
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AMS_SESSION_HOURS: "8"
+    volumes:
+      - ams-data:/var/lib/ams
+volumes:
+  ams-data:
