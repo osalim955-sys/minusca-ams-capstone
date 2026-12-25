@@ -7,7 +7,7 @@ const fs = require('fs');
 const express = require('express');
 const { loadConfig } = require('./config');
 const { openStore } = require('./repository');
-const { createApp } = require('./app');
+const { createApp, finishApp } = require('./app');
 const { brandingRoute } = require('./branding');
 const { validateNewPassword } = require('./middleware/auth');
 
@@ -29,6 +29,7 @@ function start(env = process.env) {
   const clientDir = path.join(__dirname, '..', 'client');
   app.get('/api/branding', brandingRoute(clientDir));
   app.use(express.static(clientDir));
+  finishApp(app);
 
   const server = app.listen(config.port, config.host, () => {
     console.log(`AMS ${config.version} (${config.nodeEnv}) listening on http://${config.host}:${server.address().port}`);

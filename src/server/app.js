@@ -5,7 +5,9 @@
 // the route and module layers do not change when storage is swapped (NFR-04).
 const express = require('express');
 const crypto = require('crypto');
-const { ROLES, hashPassword, verifyPassword, registerFailure, isLocked, requireRole } = require('./middleware/auth');
+const {
+  ROLES, hashPassword, verifyPassword, validateNewPassword, temporaryPassword, registerFailure, isLocked, requireRole,
+} = require('./middleware/auth');
 const { TRANSITIONS, canTransition, SrCounter, canApproveWriteOff } = require('./modules/faults/lifecycle');
 const { AuditLog } = require('./modules/audit/auditLog');
 const { buildIndex, suggest } = require('./modules/triage/triage');
@@ -14,6 +16,7 @@ const { createMemoryStore } = require('./repository/memoryStore');
 const FAULT_CLASSES = Object.freeze(['HARDWARE', 'SOFTWARE', 'NETWORK', 'PRINTER', 'PERIPHERAL']);
 const PRIORITIES = Object.freeze(['HIGH', 'MEDIUM', 'LOW']);
 const BARCODE_PATTERN = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
+const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 const ALL_ROLES = [ROLES.ADMIN, ROLES.TECHNICIAN, ROLES.VIEWER];
 const EDITORS = [ROLES.ADMIN, ROLES.TECHNICIAN];
 const PAGE_DEFAULT = 200;
@@ -23,6 +26,19 @@ const PAGE_MAX = 500;
 function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, max);
+}
+
+// Last handlers in the chain: an unknown address or a failed request gets a short JSON message.
+// Without them Express answers with its own HTML page, which can list server file paths and
+// replaces the Content-Security-Policy with a weaker one (found by the ZAP rescan in Unit 7).
+function finishApp(app) {
+  app.use((req, res) => res.status(404).json({ error: 'Unknown address' }));
+  app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars -- Express needs four parameters
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status === 500) console.error(err); // full detail stays in the server log
+    res.status(status).json({ error: status === 500 ? 'Something went wrong on the server' : 'The request could not be read' });
+  });
+  return app;
 }
 
 // Server-side paging (NFR-01, NFR-04): lists never send more than PAGE_MAX records at once.
@@ -46,6 +62,9 @@ function createApp({
   const audit = new AuditLog({ entries: store.audit.all(), onAppend: (e) => store.audit.insert(e) });
   const counter = new SrCounter(store.counters.all(), (year, n) => store.counters.save(year, n));
   const triageIndex = buildIndex(resolvedCases);
+  // Unknown usernames are checked against this hash, so a refused sign-in always costs the
+  // same time and does not reveal which usernames exist (NFR-05).
+  const decoyHash = hashPassword(crypto.randomBytes(16).toString('hex'));
 
   // Accounts are created once; on later starts the stored record (and its lockout state) wins.
   users.forEach((u) => {
@@ -61,7 +80,7 @@ function createApp({
 
   // Security headers (NFR-05)
   app.use((req, res, next) => {
-    res.set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
+    res.set('Content-Security-Policy', "default-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'");
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'no-referrer');
     next();
@@ -77,7 +96,14 @@ function createApp({
     }
     req.token = token;
     req.user = session ? session.user : null;
-    next();
+    // A temporary password opens one door only: choosing a new password (FR-02).
+    if (req.user && req.user.mustChange && !['/api/me', '/api/me/password', '/api/auth/logout'].includes(req.path)) {
+      return res.status(403).json({ error: 'Change your temporary password first' });
+    }
+    return next();
+  });
+  const endSessions = (username, exceptToken) => sessions.forEach((s, token) => {
+    if (s.user.username === username && token !== exceptToken) sessions.delete(token);
   });
 
   // ---------------- Operations: health check for deployment and monitoring ----------------
@@ -100,7 +126,10 @@ function createApp({
   app.post('/api/auth/login', (req, res) => {
     const { username, password } = req.body || {};
     const user = typeof username === 'string' ? store.users.get(username) : undefined;
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!user) {
+      verifyPassword(String(password), decoyHash);
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
     if (isLocked(user)) return res.status(423).json({ error: 'Account locked; try later' });
     if (!verifyPassword(String(password), user.hash)) {
       registerFailure(user);
@@ -112,13 +141,13 @@ function createApp({
     }
     user.failedAttempts = 0;
     const token = crypto.randomBytes(32).toString('hex');
-    const session = { id: user.id, username, role: user.role, name: user.name || username };
+    const session = { id: user.id, username, role: user.role, name: user.name || username, mustChange: Boolean(user.mustChange) };
     sessions.set(token, { user: session, expiresAt: Date.now() + sessionMs });
     store.transaction(() => {
       store.users.put(user);
       audit.append({ actor: username, action: 'LOGIN', target: username });
     });
-    return res.json({ token, role: user.role, username, name: session.name });
+    return res.json({ token, role: user.role, username, name: session.name, mustChangePassword: session.mustChange });
   });
 
   app.post('/api/auth/logout', requireRole(...ALL_ROLES), (req, res) => {
@@ -128,6 +157,56 @@ function createApp({
   });
 
   app.get('/api/me', requireRole(...ALL_ROLES), (req, res) => res.json(req.user));
+
+  app.post('/api/me/password', requireRole(...ALL_ROLES), (req, res) => {
+    const { currentPassword, newPassword } = req.body || {};
+    const user = store.users.get(req.user.username);
+    if (!verifyPassword(String(currentPassword), user.hash)) return res.status(403).json({ error: 'The current password is not correct' });
+    const problem = validateNewPassword(newPassword);
+    if (problem) return res.status(400).json({ error: problem });
+    if (newPassword === currentPassword) return res.status(400).json({ error: 'Choose a password you have not just used' });
+    store.transaction(() => {
+      store.users.put({ ...user, hash: hashPassword(newPassword), mustChange: false });
+      audit.append({ actor: user.username, action: 'PASSWORD_CHANGED', target: user.username });
+    });
+    req.user.mustChange = false;
+    endSessions(user.username, req.token);
+    return res.json({ ok: true });
+  });
+
+  // User administration. The temporary password is shown once and never stored in clear.
+  app.get('/api/users', requireRole(ROLES.ADMIN), (req, res) => res.json(store.users.all().map((u) => ({
+    username: u.username, name: u.name, role: u.role, locked: isLocked(u), mustChange: Boolean(u.mustChange),
+  }))));
+
+  app.post('/api/users', requireRole(ROLES.ADMIN), (req, res) => {
+    const input = req.body || {};
+    const username = cleanText(input.username, 32).toLowerCase();
+    const name = cleanText(input.name, 80);
+    if (!USERNAME_PATTERN.test(username) || !name || !ALL_ROLES.includes(input.role)) {
+      return res.status(400).json({ error: 'A valid username, full name and role are required' });
+    }
+    if (store.users.get(username)) return res.status(409).json({ error: 'Username already exists' });
+    const temporary = temporaryPassword();
+    store.transaction(() => {
+      store.users.put({ id: `u-${crypto.randomUUID()}`, username, name, role: input.role, hash: hashPassword(temporary), failedAttempts: 0, lockedUntil: null, mustChange: true });
+      audit.append({ actor: req.user.username, action: 'USER_CREATED', target: username, detail: { role: input.role } });
+    });
+    return res.status(201).json({ username, name, role: input.role, temporaryPassword: temporary });
+  });
+
+  app.post('/api/users/:username/reset-password', requireRole(ROLES.ADMIN), (req, res) => {
+    const user = store.users.get(req.params.username);
+    if (!user) return res.status(404).json({ error: 'Not found' });
+    if (user.username === req.user.username) return res.status(409).json({ error: 'Ask another Administrator, or use the server console' });
+    const temporary = temporaryPassword();
+    store.transaction(() => {
+      store.users.put({ ...user, hash: hashPassword(temporary), failedAttempts: 0, lockedUntil: null, mustChange: true });
+      audit.append({ actor: req.user.username, action: 'PASSWORD_RESET', target: user.username, detail: { temporary: true } });
+    });
+    endSessions(user.username);
+    return res.json({ username: user.username, temporaryPassword: temporary });
+  });
 
   // ---------------- M2 Asset Registry (FR-03) ----------------
   const addAsset = (input, actor) => {
@@ -165,11 +244,34 @@ function createApp({
     return asset ? res.json(asset) : res.status(404).json({ error: 'Not found' });
   });
 
+  // Corrects an asset's details. The barcode identifies the record and never changes.
+  app.patch('/api/assets/:barcode', requireRole(...EDITORS), (req, res) => {
+    const asset = store.assets.get(req.params.barcode);
+    if (!asset) return res.status(404).json({ error: 'Not found' });
+    const limits = { model: 80, category: 40, section: 60 };
+    const changed = {};
+    Object.entries(limits).forEach(([field, max]) => {
+      if ((req.body || {})[field] === undefined) return;
+      const value = cleanText(req.body[field], max);
+      if (value !== (asset[field] || '')) changed[field] = { from: asset[field] || '', to: value };
+    });
+    if (changed.model && !changed.model.to) return res.status(400).json({ error: 'A valid barcode and model are required' });
+    if (Object.keys(changed).length === 0) return res.json(asset);
+    Object.entries(changed).forEach(([field, { to }]) => { asset[field] = to; });
+    store.transaction(() => {
+      store.assets.put(asset);
+      audit.append({ actor: req.user.username, action: 'ASSET_UPDATED', target: asset.barcode, detail: changed });
+    });
+    return res.json(asset);
+  });
+
   // ---------------- M3 Fault Logging & Service Requests (FR-04, FR-05, FR-06) ----------------
   const addRequest = (input, actor) => {
     const barcode = cleanText(input.barcode, 24).toUpperCase();
     const description = cleanText(input.description, 500);
-    if (!store.assets.has(barcode)) return { status: 400, body: { error: 'Unknown asset' } };
+    const asset = store.assets.get(barcode);
+    if (!asset) return { status: 400, body: { error: 'Unknown asset' } };
+    if (asset.status === 'WRITTEN_OFF') return { status: 409, body: { error: 'This asset has been written off' } };
     if (description.length < 5) return { status: 400, body: { error: 'Describe the fault (at least 5 characters)' } };
     const faultClass = FAULT_CLASSES.includes(input.faultClass) ? input.faultClass : null;
     const priority = PRIORITIES.includes(input.priority) ? input.priority : 'MEDIUM';
@@ -207,7 +309,9 @@ function createApp({
   };
 
   app.get('/api/srs', requireRole(...ALL_ROLES), (req, res) => {
-    const { total, items } = store.srs.list(pageParams(req.query));
+    const status = Object.hasOwn(TRANSITIONS, req.query.status || '') ? req.query.status : null;
+    const priority = PRIORITIES.includes(req.query.priority) ? req.query.priority : null;
+    const { total, items } = store.srs.list({ status, priority, ...pageParams(req.query) });
     res.set('X-Total-Count', String(total));
     return res.json(items.map(srView));
   });
@@ -247,7 +351,10 @@ function createApp({
 
   // ---------------- Write-offs with segregation of duties (FR-06) ----------------
   app.post('/api/assets/:barcode/write-off', requireRole(ROLES.TECHNICIAN, ROLES.ADMIN), (req, res) => {
-    if (!store.assets.has(req.params.barcode)) return res.status(404).json({ error: 'Not found' });
+    const asset = store.assets.get(req.params.barcode);
+    if (!asset) return res.status(404).json({ error: 'Not found' });
+    if (asset.status === 'WRITTEN_OFF') return res.status(409).json({ error: 'This asset has been written off' });
+    if (store.writeOffs.pending().some((w) => w.barcode === asset.barcode)) return res.status(409).json({ error: 'A write-off is already awaiting approval' });
     const wo = store.transaction(() => {
       const created = { id: `WO-${store.writeOffs.count() + 1}`, barcode: req.params.barcode, recommendedBy: req.user.id, status: 'PENDING' };
       store.writeOffs.put(created);
@@ -257,9 +364,17 @@ function createApp({
     return res.status(201).json(wo);
   });
 
+  app.get('/api/write-offs', requireRole(...EDITORS), (req, res) => {
+    const nameOf = new Map(store.users.all().map((u) => [u.id, u.name || u.username]));
+    return res.json(store.writeOffs.pending().map((w) => ({
+      ...w, recommendedByName: nameOf.get(w.recommendedBy) || w.recommendedBy, model: (store.assets.get(w.barcode) || {}).model, canApprove: canApproveWriteOff(w, req.user),
+    })));
+  });
+
   app.post('/api/write-offs/:id/approve', requireRole(ROLES.ADMIN), (req, res) => {
     const wo = store.writeOffs.get(req.params.id);
     if (!wo) return res.status(404).json({ error: 'Not found' });
+    if (wo.status !== 'PENDING') return res.status(409).json({ error: 'This write-off has already been decided' });
     if (!canApproveWriteOff(wo, req.user)) return res.status(403).json({ error: 'Approver must differ from recommender' });
     wo.status = 'APPROVED';
     const asset = store.assets.get(wo.barcode);
@@ -311,4 +426,4 @@ function createApp({
   return app;
 }
 
-module.exports = { createApp, pageParams, FAULT_CLASSES, PRIORITIES };
+module.exports = { createApp, finishApp, pageParams, FAULT_CLASSES, PRIORITIES };
