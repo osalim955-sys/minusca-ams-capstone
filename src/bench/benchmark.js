@@ -207,9 +207,15 @@ async function main() {
     endpoints: rows,
   };
 
-  child.kill('SIGTERM');
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+  fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); // saved first, whatever happens below
+  // Windows refuses to delete a database another process still has open, so wait for the exit.
+  child.removeAllListeners('exit');
+  await new Promise((resolve) => { child.once('exit', resolve); child.kill('SIGTERM'); });
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (err) {
+    console.warn(`Could not remove the temporary folder ${dir}: ${err.message}`);
+  }
 
   console.log(`\nAMS performance evaluation — ${result.environment.node} on ${result.environment.cpuModel} (${result.environment.cpus} CPUs)`);
   console.log(`Dataset: ${ASSETS} assets, ${REQUESTS} requests (${result.dataset.dbSizeMB} MB, built in ${result.dataset.buildSeconds} s); server ready in ${result.run.startupMs} ms`);
