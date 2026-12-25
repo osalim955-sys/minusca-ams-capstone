@@ -12,5 +12,6 @@ Real records are migrated only on the workshop server, without any AI tool invol
 | Username | Role | Password |
 |----------|------|----------|
 | admin.demo | Administrator | river-cedar-lantern-41 |
+| supervisor.demo | Administrator (approves write-offs) | granite-orchid-signal-73 |
 | tech.demo | Technician | copper-harbor-meadow-27 |
 | viewer.demo | Viewer | amber-delta-willow-58 |
