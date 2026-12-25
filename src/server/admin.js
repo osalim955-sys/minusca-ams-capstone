@@ -22,7 +22,7 @@ function setAccount(store, { action, username, name, password }) {
   const audit = new AuditLog({ entries: store.audit.all(), onAppend: (e) => store.audit.insert(e) });
   store.transaction(() => {
     const base = existing || { id: `u-${crypto.randomUUID()}`, username, name: name || username, role: 'ADMIN' };
-    store.users.put({ ...base, hash: hashPassword(password), failedAttempts: 0, lockedUntil: null });
+    store.users.put({ ...base, hash: hashPassword(password), failedAttempts: 0, lockedUntil: null, mustChange: false });
     audit.append({ actor: 'server console', action: action === 'create' ? 'ADMIN_CREATED' : 'PASSWORD_RESET', target: username });
   });
   return action === 'create' ? `Administrator ${username} created.` : `Password for ${username} reset; account unlocked.`;

@@ -21,6 +21,7 @@ function createMemoryStore() {
     users: {
       get: (username) => copy(users.get(username)),
       put: (user) => { users.set(user.username, copy(user)); },
+      all: () => [...users.values()].map(copy),
       count: () => users.size,
     },
     assets: {
@@ -39,12 +40,16 @@ function createMemoryStore() {
     srs: {
       get: (number) => copy(srs.get(number)),
       put: (sr) => { srs.set(sr.number, copy(sr)); },
-      list: (range) => ({ total: srs.size, items: page([...srs.values()].reverse(), range).map(copy) }),
+      list: ({ status, priority, ...range } = {}) => {
+        const list = [...srs.values()].reverse().filter((r) => (!status || r.status === status) && (!priority || r.priority === priority));
+        return { total: list.length, items: page(list, range).map(copy) };
+      },
       count: () => srs.size,
     },
     writeOffs: {
       get: (id) => copy(writeOffs.get(id)),
       put: (wo) => { writeOffs.set(wo.id, copy(wo)); },
+      pending: () => [...writeOffs.values()].filter((w) => w.status === 'PENDING').map(copy),
       count: () => writeOffs.size,
     },
     prints: {
