@@ -25,6 +25,7 @@ docs/
   design/       Architecture and module design
   version-control/ Branching strategy and commit conventions
   progress/     Milestones and challenges
+  maintenance/  Maintenance plan (Unit 7)
 design/         Diagrams (PNG) and diagram sources (Mermaid)
 data/synthetic/ Synthetic test data only
 ```
@@ -40,7 +41,7 @@ npm run demo
 Open http://127.0.0.1:8080 (in GitHub Codespaces, open the forwarded port 8080) and sign in with a
 demo account from `data/synthetic/README.md`. The demo shows the integrated system: sign-in (M1),
 the workshop dashboard (M4), asset register (M2), service requests with the triage advisor (M3, M5)
-and the numbered, logged service report (M4), and the audit log (M6), in English and French.
+and the numbered, logged service report (M4), write-offs, users and the audit log (M6), in English and French.
 The demo keeps its synthetic data in memory, so every demo starts fresh.
 
 `npm start` runs the system on its SQLite database (`data/live/ams.db`, never committed) without
@@ -63,8 +64,11 @@ cd src && npm run benchmark                      # performance evaluation (synth
 ```bash
 cd src
 npm install
-npm test
+npm test                 # 65 unit, integration and system tests
+npm run coverage
 ```
+
+Scripted browser acceptance tests, one per functional requirement, are in `tests/acceptance/`.
 
 ## Branches
 
