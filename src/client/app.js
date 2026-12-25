@@ -18,6 +18,37 @@ const I18N = {
     tabAssets: 'Assets',
     tabRequests: 'Service requests',
     tabAudit: 'Audit log',
+    pickAsset: 'Type a barcode, model or section',
+    pickFirst: 'Choose an asset from the list first.',
+    moreMatches: (n) => `${n} more: type more letters to narrow the list`,
+    allOption: 'All',
+    showing: (n, total) => `Showing the newest ${n} of ${total}`,
+    noMatches: 'No service requests match these filters.',
+    edit: 'Edit',
+    editTitle: (b) => `Edit ${b}`,
+    saveChanges: 'Save changes',
+    cancel: 'Cancel',
+    assetUpdated: (b) => `Asset ${b} updated.`,
+    writeOff: 'Recommend write-off',
+    confirmWriteOff: (b) => `Recommend ${b} for write-off? A different Administrator must approve it.`,
+    writeOffSent: (b) => `Write-off of ${b} is awaiting approval.`,
+    approve: 'Approve write-off',
+    writeOffApproved: (b) => `Write-off of ${b} approved.`,
+    recommendedBy: (n) => `recommended by ${n}`,
+    ownRecommendation: 'You recommended this: another Administrator must approve it.',
+    tabUsers: 'Users',
+    fullName: 'Full name',
+    role: 'Role',
+    addUser: 'Add a user',
+    resetPassword: 'Reset password',
+    confirmReset: (u) => `Reset the password of ${u}? Their open sessions will end.`,
+    tempPassword: (u, p) => `Temporary password for ${u}: ${p}  It is shown only once. Give it to the user in person.`,
+    userLocked: 'Locked',
+    userMustChange: 'Must change password',
+    userActive: 'Active',
+    changeTitle: 'Choose a new password',
+    changeHint: 'Your temporary password works only once. Choose at least 15 characters; a few random words are easy to remember.',
+    newPassword: 'New password',
     dashTitle: 'Workshop dashboard',
     openHigh: 'Open – high priority',
     openMedium: 'Open – medium priority',
@@ -120,6 +151,37 @@ const I18N = {
     tabAssets: 'Actifs',
     tabRequests: 'Demandes de service',
     tabAudit: "Journal d'audit",
+    pickAsset: 'Saisissez un code-barres, un modèle ou une section',
+    pickFirst: "Choisissez d'abord un actif dans la liste.",
+    moreMatches: (n) => `${n} autres : saisissez plus de lettres pour préciser`,
+    allOption: 'Tous',
+    showing: (n, total) => `Les ${n} plus récentes sur ${total}`,
+    noMatches: 'Aucune demande ne correspond à ces filtres.',
+    edit: 'Modifier',
+    editTitle: (b) => `Modifier ${b}`,
+    saveChanges: 'Enregistrer',
+    cancel: 'Annuler',
+    assetUpdated: (b) => `Actif ${b} mis à jour.`,
+    writeOff: 'Proposer la réforme',
+    confirmWriteOff: (b) => `Proposer la réforme de ${b} ? Un autre administrateur doit l'approuver.`,
+    writeOffSent: (b) => `La réforme de ${b} attend une approbation.`,
+    approve: 'Approuver la réforme',
+    writeOffApproved: (b) => `Réforme de ${b} approuvée.`,
+    recommendedBy: (n) => `proposée par ${n}`,
+    ownRecommendation: 'Vous avez fait cette proposition : un autre administrateur doit approuver.',
+    tabUsers: 'Utilisateurs',
+    fullName: 'Nom complet',
+    role: 'Rôle',
+    addUser: 'Ajouter un utilisateur',
+    resetPassword: 'Réinitialiser le mot de passe',
+    confirmReset: (u) => `Réinitialiser le mot de passe de ${u} ? Ses sessions ouvertes seront fermées.`,
+    tempPassword: (u, p) => `Mot de passe temporaire de ${u} : ${p}  Il n'est affiché qu'une fois. Remettez-le en personne.`,
+    userLocked: 'Verrouillé',
+    userMustChange: 'Doit changer le mot de passe',
+    userActive: 'Actif',
+    changeTitle: 'Choisissez un nouveau mot de passe',
+    changeHint: 'Votre mot de passe temporaire ne sert qu’une fois. Choisissez au moins 15 caractères ; quelques mots au hasard sont faciles à retenir.',
+    newPassword: 'Nouveau mot de passe',
     dashTitle: "Tableau de bord de l'atelier",
     openHigh: 'Ouvertes – priorité haute',
     openMedium: 'Ouvertes – priorité moyenne',
@@ -213,16 +275,24 @@ const I18N = {
       'Unknown asset': 'Actif inconnu.',
       'Not permitted for your role': "Action non autorisée pour votre rôle.",
       'Describe the fault first': "Décrivez d'abord la panne.",
+      'This asset has been written off': 'Cet actif a été réformé.',
+      'A write-off is already awaiting approval': 'Une réforme attend déjà une approbation.',
+      'Username already exists': "Ce nom d'utilisateur existe déjà.",
+      'A valid username, full name and role are required': "Un nom d'utilisateur valide, un nom complet et un rôle sont requis.",
+      'Password must be at least 15 characters.': 'Le mot de passe doit contenir au moins 15 caractères.',
+      'Choose a password you have not just used': "Choisissez un mot de passe différent de l'actuel.",
     },
   },
 };
 
 const TRACK = ['OPEN', 'IN_PROGRESS', 'AWAITING_PARTS', 'RESOLVED', 'CLOSED'];
-const state = { token: null, user: null, lang: 'en', view: 'dashboard', dashboard: null, assets: [], srs: [], newBarcode: null };
+const state = { token: null, user: null, lang: 'en', view: 'dashboard', dashboard: null, assets: [], srs: [], srTotal: 0, newBarcode: null, editing: null, pendingPassword: null };
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 const t = (key) => I18N[state.lang][key];
+const locale = () => (state.lang === 'en' ? 'en-GB' : 'fr-FR'); // day-first dates in both languages
+const message = (text) => (I18N[state.lang].errors || {})[text] || text;
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -251,13 +321,12 @@ async function api(method, url, body) {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && url !== '/api/auth/login') signOutLocal();
-  return { ok: res.ok, status: res.status, data };
+  return { ok: res.ok, status: res.status, data, total: Number(res.headers.get('x-total-count')) };
 }
 
-function flash(message, isError = false) {
+function flash(text, isError = false) {
   const box = $('#flash');
-  const translated = (I18N[state.lang].errors || {})[message];
-  box.textContent = translated || message;
+  box.textContent = message(text);
   box.classList.toggle('is-error', isError);
   box.hidden = false;
   clearTimeout(flash.timer);
@@ -272,19 +341,23 @@ function applyLanguage() {
   $$('.lang-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
   fillSelect($('#sr-class'), Object.keys(t('classes')), t('classes'), true);
   fillSelect($('#sr-priority'), Object.keys(t('priorities')), t('priorities'));
+  fillSelect($('#f-status'), TRACK, t('statuses'), true, 'allOption');
+  fillSelect($('#f-priority'), Object.keys(t('priorities')), t('priorities'), true, 'allOption');
+  fillSelect($('#u-role'), ['TECHNICIAN', 'VIEWER', 'ADMIN'], t('roles'), false, '', 'TECHNICIAN');
+  if (state.editing) startEdit(state.editing);
   if (state.user) {
     $('#who-role').textContent = t('roles')[state.user.role];
     render();
   }
 }
 
-function fillSelect(select, keys, labels, withBlank = false) {
+function fillSelect(select, keys, labels, withBlank = false, blankKey = 'unclassified', fallback = 'MEDIUM') {
   const current = select.value;
   select.replaceChildren(
-    ...(withBlank ? [el('option', { value: '', text: t('unclassified') })] : []),
+    ...(withBlank ? [el('option', { value: '', text: t(blankKey) })] : []),
     ...keys.map((k) => el('option', { value: k, text: labels[k] })),
   );
-  select.value = current || (withBlank ? '' : 'MEDIUM');
+  select.value = current || (withBlank ? '' : fallback);
 }
 
 // ---------------- M1 sign in / out ----------------
@@ -301,7 +374,28 @@ async function signIn(event) {
   state.token = res.data.token;
   state.user = { username: res.data.username, role: res.data.role, name: res.data.name };
   store.set('ams.token', state.token);
+  if (res.data.mustChangePassword) {
+    state.pendingPassword = $('#password').value;
+    $('#password').value = '';
+    $('#signin').hidden = true;
+    $('#change-password').hidden = false;
+    $('#new-password').focus();
+    return;
+  }
   $('#password').value = '';
+  await enterApp();
+}
+
+// First sign-in with a temporary password: nothing else works until it is changed (FR-02).
+async function changePassword(event) {
+  event.preventDefault();
+  const err = $('#change-error');
+  const res = await api('POST', '/api/me/password', { currentPassword: state.pendingPassword, newPassword: $('#new-password').value });
+  err.hidden = res.ok;
+  if (!res.ok) { err.textContent = message(res.data.error); return; }
+  state.pendingPassword = null;
+  $('#new-password').value = '';
+  $('#change-password').hidden = true;
   await enterApp();
 }
 
@@ -312,6 +406,9 @@ function signOutLocal() {
   store.set('ams.lang', state.lang);
   $('#flash').hidden = true;
   state.newBarcode = null;
+  state.pendingPassword = null;
+  $('#temp-password').hidden = true;
+  $('#change-password').hidden = true;
   $('#app').hidden = true;
   $('#signin').hidden = false;
   $('#username').focus();
@@ -344,6 +441,9 @@ function show(view) {
   $$('.tab').forEach((b) => (b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   if (view === 'audit') loadAudit();
+  if (view === 'users') loadUsers();
+  if (view === 'assets') loadWriteOffs();
+  $('#temp-password').hidden = true;
   if (view === 'dashboard') loadDashboard();
   render();
 }
@@ -351,10 +451,10 @@ function show(view) {
 async function loadData() {
   const [assets, srs] = await Promise.all([
     api('GET', `/api/assets?q=${encodeURIComponent($('#asset-search').value)}`),
-    api('GET', '/api/srs'),
+    api('GET', `/api/srs?status=${$('#f-status').value}&priority=${$('#f-priority').value}`),
   ]);
   if (assets.ok) state.assets = assets.data;
-  if (srs.ok) state.srs = srs.data;
+  if (srs.ok) { state.srs = srs.data; state.srTotal = srs.total; }
 }
 
 function render() {
@@ -365,19 +465,149 @@ function render() {
 
 // ---------------- M2 Asset Registry ----------------
 function renderAssets() {
+  const canEdit = state.user && state.user.role !== 'VIEWER';
   const rows = state.assets.map((a) => el('tr', { class: a.barcode === state.newBarcode ? 'is-new' : '' }, [
     el('td', { class: 'code', text: a.barcode }),
     el('td', { text: a.model }),
     el('td', { text: a.category || '' }),
     el('td', { text: a.section || '' }),
     el('td', { text: t('statuses')[a.status] || a.status }),
+    canEdit ? el('td', { class: 'row-actions' }, a.status === 'WRITTEN_OFF' ? [] : [
+      el('button', { type: 'button', class: 'link-btn', text: t('edit'), onclick: () => startEdit(a) }),
+      el('button', { type: 'button', class: 'link-btn', text: t('writeOff'), onclick: () => recommendWriteOff(a.barcode) }),
+    ]) : null,
   ]));
   $('#asset-rows').replaceChildren(...rows);
   $('#asset-empty').hidden = rows.length > 0;
-  const select = $('#sr-asset');
-  const current = select.value;
-  select.replaceChildren(...state.assets.map((a) => el('option', { value: a.barcode, text: `${a.barcode} – ${a.model}` })));
-  if (current) select.value = current;
+}
+
+// Asset picker for "Log a fault" (fixes U1): it searches the whole register on the server as
+// the user types, so any of 20,000 assets can be found. A barcode scanner types the full code
+// and presses Enter, which selects the exact match.
+const picker = { items: [], active: -1, timer: null, chosen: null };
+
+function closePicker() {
+  $('#sr-asset-list').hidden = true;
+  $('#sr-asset').setAttribute('aria-expanded', 'false');
+  $('#sr-asset').removeAttribute('aria-activedescendant');
+  picker.active = -1;
+}
+
+function chooseAsset(asset) {
+  picker.chosen = asset;
+  $('#sr-asset').value = asset ? asset.barcode : '';
+  $('#sr-asset-picked').textContent = asset ? [asset.model, asset.section].filter(Boolean).join(' · ') : '';
+  $('#sr-asset-picked').hidden = !asset;
+  closePicker();
+}
+
+function paintPicker(total) {
+  const list = $('#sr-asset-list');
+  list.replaceChildren(...picker.items.map((a, i) => el('li', {
+    id: `pick-${i}`, role: 'option', 'aria-selected': String(i === picker.active), class: i === picker.active ? 'is-active' : '', onmousedown: (e) => { e.preventDefault(); chooseAsset(a); },
+  }, [el('strong', { text: a.barcode }), el('span', { text: [a.model, a.section].filter(Boolean).join(' · ') })])));
+  if (total > picker.items.length) list.append(el('li', { class: 'picker-more', role: 'presentation', text: t('moreMatches')((total - picker.items.length).toLocaleString(locale())) }));
+  if (picker.items.length === 0) list.append(el('li', { class: 'picker-more', role: 'presentation', text: t('noAssets') }));
+  list.hidden = false;
+  $('#sr-asset').setAttribute('aria-expanded', 'true');
+  if (picker.active >= 0) $('#sr-asset').setAttribute('aria-activedescendant', `pick-${picker.active}`);
+}
+
+async function searchPicker() {
+  const text = $('#sr-asset').value.trim();
+  const res = await api('GET', `/api/assets?q=${encodeURIComponent(text)}&limit=8`);
+  if (!res.ok || text !== $('#sr-asset').value.trim()) return; // a newer search has started
+  picker.items = res.data.filter((a) => a.status !== 'WRITTEN_OFF');
+  picker.active = -1;
+  picker.total = res.total;
+  paintPicker(res.total);
+}
+
+async function pickerKey(event) {
+  if (event.key === 'Escape') { closePicker(); return; }
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (picker.items.length === 0) return;
+    picker.active = (picker.active + (event.key === 'ArrowDown' ? 1 : -1) + picker.items.length) % picker.items.length;
+    paintPicker(picker.total);
+  } else if (event.key === 'Enter' && !picker.chosen) {
+    event.preventDefault();
+    const typed = $('#sr-asset').value.trim().toUpperCase();
+    if (picker.active >= 0) { chooseAsset(picker.items[picker.active]); return; }
+    clearTimeout(picker.timer);
+    const res = await api('GET', `/api/assets/${encodeURIComponent(typed)}`);
+    if (res.ok) chooseAsset(res.data); else searchPicker();
+  }
+}
+
+function startEdit(asset) {
+  const form = $('#asset-form');
+  state.editing = asset;
+  ['barcode', 'model', 'category', 'section'].forEach((f) => { form.elements[f].value = asset ? asset[f] || '' : ''; });
+  if (!asset) form.elements.category.value = 'Laptop';
+  form.elements.barcode.readOnly = Boolean(asset);
+  $('#asset-form-title').textContent = asset ? t('editTitle')(asset.barcode) : t('registerAsset');
+  $('#asset-submit').textContent = asset ? t('saveChanges') : t('registerBtn');
+  $('#asset-cancel').hidden = !asset;
+  if (asset) form.elements.model.focus();
+}
+
+// ---------------- Write-offs with two different people (FR-06) ----------------
+async function recommendWriteOff(barcode) {
+  if (!window.confirm(t('confirmWriteOff')(barcode))) return;
+  const res = await api('POST', `/api/assets/${encodeURIComponent(barcode)}/write-off`);
+  await loadWriteOffs();
+  flash(res.ok ? t('writeOffSent')(barcode) : res.data.error, !res.ok);
+}
+
+async function approveWriteOff(w) {
+  const res = await api('POST', `/api/write-offs/${encodeURIComponent(w.id)}/approve`);
+  await Promise.all([loadData(), loadWriteOffs()]);
+  render();
+  flash(res.ok ? t('writeOffApproved')(w.barcode) : res.data.error, !res.ok);
+}
+
+async function loadWriteOffs() {
+  if (state.user.role === 'VIEWER') { $('#writeoffs').hidden = true; return; }
+  const res = await api('GET', '/api/write-offs');
+  if (!res.ok) return;
+  $('#writeoffs').hidden = res.data.length === 0;
+  $('#writeoff-list').replaceChildren(...res.data.map((w) => el('li', {}, [
+    el('span', { text: `${w.barcode} · ${w.model} – ${t('recommendedBy')(w.recommendedByName)}` }),
+    w.canApprove ? el('button', { type: 'button', class: 'btn btn-secondary', text: t('approve'), onclick: () => approveWriteOff(w) })
+      : state.user.role === 'ADMIN' ? el('span', { class: 'hint', text: t('ownRecommendation') }) : null,
+  ])));
+}
+
+// ---------------- M1 Users (FR-01, FR-02) ----------------
+async function loadUsers() {
+  const res = await api('GET', '/api/users');
+  if (!res.ok) return;
+  $('#user-rows').replaceChildren(...res.data.map((u) => el('tr', {}, [
+    el('td', { class: 'code', text: u.username }), el('td', { text: u.name || '' }), el('td', { text: t('roles')[u.role] }),
+    el('td', { text: u.locked ? t('userLocked') : u.mustChange ? t('userMustChange') : t('userActive') }),
+    el('td', {}, u.username === state.user.username ? [] : [el('button', { type: 'button', class: 'link-btn', text: t('resetPassword'), onclick: () => resetPassword(u.username) })]),
+  ])));
+}
+
+function showTemporary(data) {
+  $('#temp-password').textContent = t('tempPassword')(data.username, data.temporaryPassword);
+  $('#temp-password').hidden = false;
+  loadUsers();
+}
+
+async function resetPassword(username) {
+  if (!window.confirm(t('confirmReset')(username))) return;
+  const res = await api('POST', `/api/users/${encodeURIComponent(username)}/reset-password`);
+  if (res.ok) showTemporary(res.data); else flash(res.data.error, true);
+}
+
+async function addUser(event) {
+  event.preventDefault();
+  const res = await api('POST', '/api/users', Object.fromEntries(new FormData(event.target)));
+  if (!res.ok) { flash(res.data.error, true); return; }
+  event.target.reset();
+  showTemporary(res.data);
 }
 
 async function registerAsset(event) {
@@ -385,6 +615,15 @@ async function registerAsset(event) {
   const form = event.target;
   const body = Object.fromEntries(new FormData(form));
   if (!body.barcode.trim() || !body.model.trim()) return flash(t('needFields'), true);
+  if (state.editing) {
+    const { barcode } = state.editing;
+    const saved = await api('PATCH', `/api/assets/${encodeURIComponent(barcode)}`, body);
+    if (!saved.ok) return flash(saved.data.error, true);
+    startEdit(null);
+    await loadData();
+    render();
+    return flash(t('assetUpdated')(barcode));
+  }
   const res = await api('POST', '/api/assets', body);
   if (!res.ok) return flash(res.data.error, true);
   state.newBarcode = res.data.barcode;
@@ -397,11 +636,10 @@ async function registerAsset(event) {
 
 // ---------------- M3 Service requests ----------------
 function trackFor(sr) {
-  const reached = new Set([...sr.history.map((h) => h.from), sr.status]);
   return el('ol', { class: 'track', 'aria-label': t('status') }, TRACK.map((s) => {
     let cls = '';
     if (s === sr.status) cls = s === 'AWAITING_PARTS' ? 'current paused' : 'current';
-    else if (reached.has(s) && TRACK.indexOf(s) < TRACK.indexOf(sr.status)) cls = 'done';
+    else if (TRACK.indexOf(s) < TRACK.indexOf(sr.status)) cls = 'done'; // a skipped step counts as passed (U5)
     return el('li', { class: cls, text: t('statuses')[s], ...(s === sr.status ? { 'aria-current': 'step' } : {}) });
   }));
 }
@@ -437,11 +675,13 @@ function renderRequests() {
       ]),
       trackFor(sr),
       actions,
-      last ? el('p', { class: 'job-history', text: `${t('statuses')[last.from]} → ${t('statuses')[last.to]} · ${last.by} · ${new Date(last.at).toLocaleString(state.lang)}` }) : null,
+      last ? el('p', { class: 'job-history', text: `${t('statuses')[last.from]} → ${t('statuses')[last.to]} · ${last.by} · ${new Date(last.at).toLocaleString(locale())}` }) : null,
     ]);
   });
   $('#sr-list').replaceChildren(...items);
   $('#sr-empty').hidden = items.length > 0;
+  $('#sr-empty').textContent = $('#f-status').value || $('#f-priority').value ? t('noMatches') : t('noRequests');
+  $('#sr-count').textContent = items.length ? t('showing')(items.length.toLocaleString(locale()), state.srTotal.toLocaleString(locale())) : '';
 }
 
 async function suggestTriage() {
@@ -468,9 +708,11 @@ async function suggestTriage() {
 async function logFault(event) {
   event.preventDefault();
   const body = Object.fromEntries(new FormData(event.target));
+  if (!picker.chosen) { $('#sr-asset').focus(); return flash(t('pickFirst'), true); }
   if (body.description.trim().length < 5) return flash(t('needDesc'), true);
   const res = await api('POST', '/api/srs', body);
   if (!res.ok) return flash(res.data.error, true);
+  chooseAsset(null);
   $('#sr-desc').value = '';
   $('#sr-class').value = '';
   $('#sr-priority').value = 'MEDIUM';
@@ -501,7 +743,7 @@ async function loadDashboard() {
 function renderDashboard() {
   const d = state.dashboard;
   if (!d) return;
-  const fmt = (n) => Number(n).toLocaleString(state.lang); // 20,000 (en) / 20 000 (fr)
+  const fmt = (n) => Number(n).toLocaleString(locale()); // 20,000 (en) / 20 000 (fr)
   $('#d-high').textContent = fmt(d.openByPriority.HIGH);
   $('#d-medium').textContent = fmt(d.openByPriority.MEDIUM);
   $('#d-low').textContent = fmt(d.openByPriority.LOW);
@@ -510,7 +752,7 @@ function renderDashboard() {
   $('#d-tat-note').textContent = t('turnaroundNote')(fmt(d.resolvedCount));
   $('#d-wo').textContent = fmt(d.pendingWriteOffs);
   $('#d-assets').textContent = fmt(d.assets);
-  $('#dash-updated').textContent = t('updatedAt')(d.loadedAt.toLocaleTimeString(state.lang));
+  $('#dash-updated').textContent = t('updatedAt')(d.loadedAt.toLocaleTimeString(locale()));
   const max = Math.max(1, ...Object.values(d.byStatus));
   $('#d-status').replaceChildren(...TRACK.map((s) => {
     const bar = el('span', { class: `bar-fill status-${s.toLowerCase()}` });
@@ -532,7 +774,7 @@ async function printReport(number) {
   const sr = r.request;
   const a = r.asset || {};
   const field = (label, value) => el('div', { class: 'r-field' }, [el('span', { class: 'r-label', text: label }), el('span', { class: 'r-value', text: value || '–' })]);
-  const when = (iso) => new Date(iso).toLocaleString(state.lang);
+  const when = (iso) => new Date(iso).toLocaleString(locale());
   const history = sr.history.length
     ? el('table', { class: 'r-table' }, [
       el('thead', {}, el('tr', {}, [t('from'), t('to'), t('by'), t('when')].map((h) => el('th', { text: h })))),
@@ -576,7 +818,7 @@ async function loadAudit() {
   if (!res.ok) return;
   $('#audit-rows').replaceChildren(...res.data.map((e) => el('tr', {}, [
     el('td', { text: String(e.seq) }),
-    el('td', { text: new Date(e.at).toLocaleString(state.lang) }),
+    el('td', { text: new Date(e.at).toLocaleString(locale()) }),
     el('td', { text: e.actor }),
     el('td', { class: 'code', text: e.action }),
     el('td', { text: e.target }),
@@ -608,6 +850,19 @@ let searchTimer;
 document.addEventListener('DOMContentLoaded', async () => {
   state.lang = store.get('ams.lang') || 'en';
   $('#signin-form').addEventListener('submit', signIn);
+  $('#change-form').addEventListener('submit', changePassword);
+  $('#user-form').addEventListener('submit', addUser);
+  $('#asset-cancel').addEventListener('click', () => startEdit(null));
+  $('#sr-asset').addEventListener('input', () => {
+    picker.chosen = null;
+    $('#sr-asset-picked').hidden = true;
+    clearTimeout(picker.timer);
+    picker.timer = setTimeout(searchPicker, 200);
+  });
+  $('#sr-asset').addEventListener('focus', () => { if (!picker.chosen) searchPicker(); });
+  $('#sr-asset').addEventListener('blur', closePicker);
+  $('#sr-asset').addEventListener('keydown', pickerKey);
+  ['#f-status', '#f-priority'].forEach((f) => $(f).addEventListener('change', async () => { await loadData(); renderRequests(); }));
   $('#signout').addEventListener('click', signOut);
   $('#asset-form').addEventListener('submit', registerAsset);
   $('#sr-form').addEventListener('submit', logFault);
@@ -630,7 +885,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (saved) {
     state.token = saved;
     const me = await api('GET', '/api/me');
-    if (me.ok) {
+    if (me.ok && !me.data.mustChange) {
       state.user = me.data;
       await enterApp();
       return;
