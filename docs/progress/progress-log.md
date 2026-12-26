@@ -22,6 +22,13 @@
 | 6 | Docker image and Compose file; CI builds the image and checks its health on every pull request | Done |
 | 6 | 14 integration tests (TC-22 to TC-35); 50 tests in total, all passing | Done |
 | 6 | Performance evaluation at NFR-04 scale; dashboard median moved to an index after measurement (v0.6.0) | Done |
+| 7 | System tests written first and run on v0.6.0: 5 of 13 passed; the 8 failures were fixed and all 13 pass | Done |
+| 7 | 65 automated tests (TC-01 to TC-50; some run on both stores), all passing; coverage 97.7% lines, 88.4% branches | Done |
+| 7 | 12 scripted acceptance tests in a browser, one per functional requirement: 6 of 12 on v0.6.0, 12 of 12 on v0.7.0 | Done |
+| 7 | OWASP ZAP 2.16.1 scan: Content-Security-Policy completed; one High alert investigated and shown to be a false positive | Done |
+| 7 | FR-02, FR-03, FR-06 and FR-11 completed; usability problems U1 to U5 fixed (v0.7.0) | Done |
+| 7 | Maintenance plan (docs/maintenance/maintenance-plan.md) | Done |
+| 7 | Usability test with five technicians (task times, completion, SUS) | Pending: needs participants |
 
 ## Challenges
 
@@ -34,3 +41,5 @@
   built and health-checked by the CI pipeline instead of locally.
 - Unit 6: the first measurement showed the dashboard sorting every resolved request to find the
   median turnaround (44 ms per call); storing and indexing the turnaround cut it to about 10 ms.
+- Unit 7: 50 passing tests had hidden four incomplete requirements, because every test checked what
+  had been built, not what the SRS asked for. The acceptance tests are now one per requirement.

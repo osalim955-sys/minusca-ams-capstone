@@ -41,6 +41,22 @@
     </div>
   </section>
 
+  <!-- Shown after signing in with a temporary password (FR-02) -->
+  <section id="change-password" class="signin" aria-labelledby="change-title" hidden>
+    <div class="signin-card">
+      <div class="signin-head"><h1 id="change-title" data-i18n="changeTitle">Choose a new password</h1></div>
+      <div class="signin-body">
+        <form id="change-form" class="form" novalidate>
+          <p class="hint" data-i18n="changeHint">Your temporary password works only once. Choose at least 15 characters; a few random words are easy to remember.</p>
+          <label for="new-password" data-i18n="newPassword">New password</label>
+          <input id="new-password" type="password" autocomplete="new-password" required>
+          <p id="change-error" class="msg msg-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary" data-i18n="saveChanges">Save changes</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <div id="app" hidden>
     <header class="topbar">
       <div class="brand brand-small">
@@ -53,6 +69,7 @@
         <button type="button" class="tab" data-view="assets" data-i18n="tabAssets">Assets</button>
         <button type="button" class="tab" data-view="requests" data-i18n="tabRequests">Service requests</button>
         <button type="button" class="tab" data-view="audit" data-i18n="tabAudit" data-admin-only>Audit log</button>
+        <button type="button" class="tab" data-view="users" data-i18n="tabUsers" data-admin-only>Users</button>
       </nav>
       <div class="who">
         <span id="who-name"></span>
@@ -92,6 +109,10 @@
         <h2 data-i18n="assetsTitle">Asset register</h2>
         <input id="asset-search" type="search" class="search" data-i18n-placeholder="searchAssets" placeholder="Search barcode, model, section">
       </div>
+      <section id="writeoffs" class="panel writeoffs" hidden>
+        <h3 data-i18n="pendingWriteOffs">Write-offs awaiting approval</h3>
+        <ul id="writeoff-list"></ul>
+      </section>
       <div class="split">
         <div class="panel panel-wide">
           <table class="grid">
@@ -102,6 +123,7 @@
                 <th data-i18n="category">Category</th>
                 <th data-i18n="section">Section</th>
                 <th data-i18n="status">Status</th>
+                <th data-editor-only><span class="visually-hidden" data-i18n="action">Action</span></th>
               </tr>
             </thead>
             <tbody id="asset-rows"></tbody>
@@ -109,7 +131,7 @@
           <p id="asset-empty" class="empty" data-i18n="noAssets" hidden>No assets match your search.</p>
         </div>
         <aside class="panel" data-editor-only>
-          <h3 data-i18n="registerAsset">Register an asset</h3>
+          <h3 id="asset-form-title" data-i18n="registerAsset">Register an asset</h3>
           <form id="asset-form" class="form" novalidate>
             <label for="a-barcode" data-i18n="barcode">Barcode</label>
             <input id="a-barcode" name="barcode" required maxlength="24">
@@ -125,7 +147,8 @@
             </select>
             <label for="a-section" data-i18n="section">Section</label>
             <input id="a-section" name="section" maxlength="60">
-            <button type="submit" class="btn btn-primary" data-i18n="registerBtn">Register asset</button>
+            <button type="submit" id="asset-submit" class="btn btn-primary" data-i18n="registerBtn">Register asset</button>
+            <button type="button" id="asset-cancel" class="btn btn-secondary" data-i18n="cancel" hidden>Cancel</button>
           </form>
         </aside>
         <aside class="panel panel-note" data-viewer-only hidden>
@@ -139,13 +162,23 @@
     <main id="view-requests" class="view" hidden>
       <div class="view-head">
         <h2 data-i18n="requestsTitle">Service requests</h2>
+        <div class="filters">
+          <label for="f-status" data-i18n="status">Status</label>
+          <select id="f-status"></select>
+          <label for="f-priority" data-i18n="priority">Priority</label>
+          <select id="f-priority"></select>
+        </div>
       </div>
       <div class="split split-reverse">
         <aside class="panel" data-editor-only>
           <h3 data-i18n="logFault">Log a fault</h3>
           <form id="sr-form" class="form" novalidate>
             <label for="sr-asset" data-i18n="asset">Asset</label>
-            <select id="sr-asset" name="barcode" required></select>
+            <div class="picker">
+              <input id="sr-asset" name="barcode" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="sr-asset-list" data-i18n-placeholder="pickAsset" placeholder="Type a barcode, model or section" required>
+              <ul id="sr-asset-list" class="picker-list" role="listbox" hidden></ul>
+              <p id="sr-asset-picked" class="picker-picked" hidden></p>
+            </div>
             <label for="sr-desc" data-i18n="faultDesc">What is wrong?</label>
             <textarea id="sr-desc" name="description" rows="3" maxlength="500" required></textarea>
             <button type="button" id="triage-btn" class="btn btn-secondary" data-i18n="suggestBtn">Suggest a fault class</button>
@@ -173,6 +206,7 @@
           <p data-i18n="readOnlyBody">Your role can view records but not change them.</p>
         </aside>
         <div class="panel panel-wide panel-plain">
+          <p id="sr-count" class="hint"></p>
           <ol id="sr-list" class="jobs"></ol>
           <p id="sr-empty" class="empty" data-i18n="noRequests" hidden>No service requests yet.</p>
         </div>
@@ -200,6 +234,35 @@
           </thead>
           <tbody id="audit-rows"></tbody>
         </table>
+      </div>
+    </main>
+
+    <!-- M1 Users: roles and one-time temporary passwords (FR-01, FR-02) -->
+    <main id="view-users" class="view" hidden>
+      <div class="view-head"><h2 data-i18n="tabUsers">Users</h2></div>
+      <p id="temp-password" class="verify ok" role="status" hidden></p>
+      <div class="split">
+        <div class="panel panel-wide">
+          <table class="grid">
+            <thead><tr>
+              <th data-i18n="username">Username</th><th data-i18n="fullName">Full name</th><th data-i18n="role">Role</th><th data-i18n="status">Status</th>
+              <th><span class="visually-hidden" data-i18n="action">Action</span></th>
+            </tr></thead>
+            <tbody id="user-rows"></tbody>
+          </table>
+        </div>
+        <aside class="panel">
+          <h3 data-i18n="addUser">Add a user</h3>
+          <form id="user-form" class="form" novalidate>
+            <label for="u-username" data-i18n="username">Username</label>
+            <input id="u-username" name="username" autocomplete="off" maxlength="32" required>
+            <label for="u-name" data-i18n="fullName">Full name</label>
+            <input id="u-name" name="name" autocomplete="off" maxlength="80" required>
+            <label for="u-role" data-i18n="role">Role</label>
+            <select id="u-role" name="role"></select>
+            <button type="submit" class="btn btn-primary" data-i18n="addUser">Add a user</button>
+          </form>
+        </aside>
       </div>
     </main>
   </div>

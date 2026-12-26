@@ -1,0 +1,61 @@
+barcode,model,category,section
+LEG-DT-0001,Dell OptiPlex 7010,Desktop,Supply Chain
+LEG-LT-0002,HP EliteBook 840 G8,Laptop,Engineering
+LEG-DT-0003,Dell OptiPlex 7010,Desktop,"Medical, Level 1"
+LEG-PR-0004,HP LaserJet M507,Printer,"Medical, Level 1"
+LEG-PR-0005,HP LaserJet M507,Printer,Human Resources
+LEG-LT-0006,HP EliteBook 840 G8,Laptop,Human Resources
+LEG-LT-0007,Dell Latitude 5440,Laptop,Supply Chain
+LEG-LT-0008,Dell Latitude 5440,Laptop,Finance
+LEG-NW-0009,Cisco Catalyst 2960,Network,"Medical, Level 1"
+LEG-LT-0010,Dell Latitude 5440,Laptop,Finance
+LEG-PR-0011,HP LaserJet M507,Printer,Supply Chain
+LEG-DT-0012,Dell OptiPlex 7010,Desktop,Human Resources
+leg-pr-0004,HP EliteBook 840 G8,Laptop,Finance
+LEG-PR-0013,HP LaserJet M507,Printer,Transport
+LEG-LT-0014,HP EliteBook 840 G8,Laptop,"Medical, Level 1"
+LEG-LT-0015,HP EliteBook 840 G8,Laptop,"Medical, Level 1"
+LEG-LT-0016,Dell Latitude 5440,Laptop,Human Resources
+LEG-DT-0017,Dell OptiPlex 7010,Desktop,Transport
+LEG-NW-0018,Cisco Catalyst 2960,Network,Transport
+LEG-DT-0019,Dell OptiPlex 7010,Desktop,Transport
+,Dell Latitude 5440,Laptop,Transport
+LEG-NW-0020,Cisco Catalyst 2960,Network,Transport
+LEG-NW-0021,Cisco Catalyst 2960,Network,Transport
+LEG-NW-0022,Cisco Catalyst 2960,Network,Finance
+LEG-LT-0023,Dell Latitude 5440,Laptop,"Medical, Level 1"
+LEG-DT-0024,Dell OptiPlex 7010,Desktop,"Medical, Level 1"
+LEG-NW-0025,Cisco Catalyst 2960,Network,Supply Chain
+LEG-LT-0026,HP EliteBook 840 G8,Laptop,Engineering
+LEG-NW-0027,Cisco Catalyst 2960,Network,Engineering
+LEG-NW-0028,Cisco Catalyst 2960,Network,Engineering
+LEG-LT-0029,Dell Latitude 5440,Laptop,Human Resources
+LEG-PR-9001,,Printer,"Medical, Level 1"
+LEG-DT-0030,Dell OptiPlex 7010,Desktop,Transport
+LEG-PR-0031,HP LaserJet M507,Printer,Finance
+LEG-NW-0032,Cisco Catalyst 2960,Network,Engineering
+LEG-PR-0033,HP LaserJet M507,Printer,"Medical, Level 1"
+LEG-NW-0034,Cisco Catalyst 2960,Network,Supply Chain
+LEG-DT-0035,Dell OptiPlex 7010,Desktop,Supply Chain
+LEG-DT-0036,Dell OptiPlex 7010,Desktop,Transport
+LEG-PR-0037,HP LaserJet M507,Printer,Engineering
+LEG-NW-0038,Cisco Catalyst 2960,Network,Supply Chain
+LEG-PR-0039,HP LaserJet M507,Printer,Transport
+LEG-LT-0040,Dell Latitude 5440,Laptop,Finance
+LEG-LT-0041,Dell Latitude 5440,Laptop,Engineering
+LEG-PR-0011,Duplicate entry,Desktop,Finance
+LEG-LT-0042,Dell Latitude 5440,Laptop,Human Resources
+LEG-LT-0043,Dell Latitude 5440,Laptop,Finance
+LEG-PR-0044,HP LaserJet M507,Printer,Supply Chain
+LEG-DT-0045,Dell OptiPlex 7010,Desktop,Supply Chain
+LEG-LT-0046,Dell Latitude 5440,Laptop,"Medical, Level 1"
+LEG LT 77,HP EliteBook 840 G8,Laptop,Finance
+LEG-NW-0047,Cisco Catalyst 2960,Network,"Medical, Level 1"
+LEG-LT-0048,Dell Latitude 5440,Laptop,Transport
+LEG-DT-0049,Dell OptiPlex 7010,Desktop,Engineering
+LEG-DT-0050,Dell OptiPlex 7010,Desktop,Human Resources
+LEG-LT-0051,HP EliteBook 840 G8,Laptop,Human Resources
+LEG-LT-0052,HP EliteBook 840 G8,Laptop,Finance
+LEG-LT-0053,Dell Latitude 5440,Laptop,Transport
+LEG-DT-0054,Dell OptiPlex 7010,Desktop,Transport
+LEG-NW-0055,Cisco Catalyst 2960,Network,Engineering

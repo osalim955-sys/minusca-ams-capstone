@@ -32,6 +32,14 @@ function validateNewPassword(password, blocklist = []) {
   return null;
 }
 
+// One-time temporary password for a new or reset account (FR-02): 16 random characters in
+// groups of four, without look-alikes (0/O, 1/I/L), so it can be read out or written down.
+const TEMP_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function temporaryPassword() {
+  const chars = Array.from({ length: 16 }, () => TEMP_ALPHABET[crypto.randomInt(TEMP_ALPHABET.length)]).join('');
+  return chars.match(/.{4}/g).join('-');
+}
+
 // Records failed sign-ins and locks the account after MAX_FAILED_ATTEMPTS.
 function registerFailure(user, now = Date.now()) {
   user.failedAttempts = (user.failedAttempts || 0) + 1;
@@ -59,6 +67,7 @@ module.exports = {
   hashPassword,
   verifyPassword,
   validateNewPassword,
+  temporaryPassword,
   registerFailure,
   isLocked,
   requireRole,

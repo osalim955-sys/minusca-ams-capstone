@@ -41,7 +41,8 @@ published as a GitHub Release with generated notes, so the instructor can downlo
 | `v0.4.0-build` | Unit 4: initial development | CI pipeline, bilingual screens, API endpoints, 13 tests |
 | `v0.5.0-tested` | Unit 5: testing complete | 34 unit and API tests, coverage gate, three defect fixes |
 | `v0.6.0-integrated` | Unit 6: system integrated | SQLite storage, dashboard, numbered report printing, configuration, Docker image, 50 tests |
-| `v1.0.0` | Unit 7/8: final release | Evaluated system and final report |
+| `v0.7.0-verified` | Unit 7: system testing | 15 system tests, 12 acceptance scripts, ZAP scan, fixes for every defect found, legacy import, 65 tests |
+| `v1.0.0` | Unit 8: final release | Final report and presentation |
 
 Release steps: merge `develop` into `main` through a pull request with green CI, tag the merge commit
 (`git tag -a v0.5.0-tested -m "..."`), push the tag (`git push origin v0.5.0-tested`), then publish the

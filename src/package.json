@@ -1,6 +1,6 @@
 {
   "name": "minusca-ams",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "ICT Asset Management and Service Reporting System (AMS) for the MINUSCA FTS ICT Workshop - MSIT 5910 capstone",
   "private": true,
   "main": "server/index.js",
@@ -10,6 +10,7 @@
     "demo": "node server/demo.js",
     "core-demo": "node server/core-demo.js",
     "backup": "node server/backup.js",
+    "import": "node server/import.js",
     "benchmark": "node bench/benchmark.js",
     "test": "node --test ../tests/*.test.js",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"server/**\" --test-coverage-exclude=\"server/*demo.js\" --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 ../tests/*.test.js"

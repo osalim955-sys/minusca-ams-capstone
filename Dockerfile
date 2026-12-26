@@ -1,5 +1,5 @@
 # AMS container image (Unit 6). Build and run from the repository root:
-#   docker build -t ams:0.6.0 .
+#   docker build -t ams:0.7.0 .
 #   docker compose up -d          (see docker-compose.yml and docs/deployment/configuration.md)
 # Node.js 22 LTS includes node:sqlite, so the image needs no compiler or native add-ons.
 FROM node:22-alpine

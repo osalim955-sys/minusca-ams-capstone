@@ -178,9 +178,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 0.82rem;
 }
 
-.flash {
-  margin: 1rem 1.5rem 0;
-  padding: 0.65rem 0.9rem;
+.flash { /* fixed, so a confirmation is visible wherever the user has scrolled (U2) */
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: min(40rem, 92vw);
+  margin: 0;
+  box-shadow: 0 10px 30px rgba(0, 30, 60, 0.28);
+  padding: 0.75rem 1.1rem;
   border-left: 4px solid var(--ok);
   background: var(--ok-soft);
   border-radius: 3px;
@@ -347,3 +354,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .r-sign { border-top: 1px solid #000; padding-top: 3pt; font-size: 9pt; }
   .r-foot { margin-top: 18pt; font-size: 8.5pt; color: var(--steel); border-top: 1px solid var(--line); padding-top: 4pt; }
 }
+
+/* ---------- Unit 7: asset picker, filters, write-offs and users ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.picker { position: relative; }
+.picker-list { position: absolute; z-index: 20; left: 0; right: 0; top: 2.6rem; margin: 0; padding: 0.25rem; list-style: none; background: #fff; border: 1.5px solid var(--mid); border-radius: 7px; box-shadow: 0 12px 28px rgba(0, 30, 60, 0.2); }
+.picker-list li { display: grid; padding: 0.4rem 0.6rem; border-radius: 5px; cursor: pointer; font-size: 0.9rem; }
+.picker-list li span { color: var(--steel); font-size: 0.84rem; }
+.picker-list li:hover, .picker-list li.is-active { background: var(--light); }
+.picker-list li.picker-more { color: var(--steel); cursor: default; background: transparent; font-size: 0.82rem; }
+.picker-picked { margin: 0.3rem 0 0; color: var(--steel); font-size: 0.88rem; }
+.filters { display: flex; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+.filters select { padding: 0.4rem 0.5rem; border: 1.5px solid var(--line); border-radius: 7px; background: #fff; margin-right: 0.5rem; }
+#sr-count { margin: 0 0 0.6rem; }
+.link-btn { background: none; border: 0; padding: 0.1rem 0; color: var(--mid); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; text-decoration: underline; }
+.grid .code, .row-actions { white-space: nowrap; }
+.row-actions .link-btn { display: block; }
+.writeoffs { margin-bottom: 1.25rem; border-left: 4px solid var(--amber); }
+.writeoffs ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.writeoffs li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }

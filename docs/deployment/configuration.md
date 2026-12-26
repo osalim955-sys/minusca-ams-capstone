@@ -49,7 +49,7 @@ at the server console (section 5), and `.env` files are git-ignored.
 git clone https://github.com/osalim955-sys/minusca-ams-capstone.git
 cd minusca-ams-capstone/src
 npm ci                 # exact dependency versions from package-lock.json
-npm test               # 50 requirement-linked tests
+npm test               # 65 requirement-linked tests
 npm run coverage       # fails below 90% lines / 80% branches / 90% functions
 npm run demo           # synthetic data, in memory: http://127.0.0.1:8080
 
@@ -58,8 +58,8 @@ cp .env.example .env   # then edit
 npm run start:env
 
 # Container build and start (workshop server, from the repository root)
-git checkout v0.6.0-integrated
-docker compose build               # builds image ams:0.6.0
+git checkout v0.7.0-verified
+docker compose build               # builds image ams:0.7.0
 docker compose up -d               # starts it; data on the ams-data volume
 docker compose ps                  # STATUS shows (healthy) once /api/health answers
 ```
@@ -94,8 +94,35 @@ docker run -d --name ams --restart unless-stopped -p 127.0.0.1:8080:8080 -v ams-
 
 ## 7. Checks after every deployment
 
-1. `GET /api/health` returns `{"status":"ok","version":"0.6.0","storage":"sqlite"}`.
+1. `GET /api/health` returns `{"status":"ok","version":"0.7.0","storage":"sqlite"}`.
 2. Sign in as an Administrator; `GET /api/metrics` shows the record counts and memory.
 3. Audit log -> **Verify the chain** reports the chain intact.
 4. CI on the release pull request is green: tests, coverage gate, dependency audit and the
    container job, which builds this image and waits for its health check.
+
+## 8. Upgrade from v0.6.0 to v0.7.0 (Unit 7)
+
+Schema version 2 adds one column (`users.must_change`). The new release adds it by itself at the
+first start, in one transaction. A v0.6.0 image can still open the upgraded file, but the safe
+rollback is always the backup taken before the upgrade:
+
+```bash
+docker compose exec ams node server/backup.js      # 1. back up
+docker compose stop ams                            # 2. stop
+git checkout v0.7.0-verified && docker compose build
+docker compose up -d                               # 3. start; the schema is upgraded
+curl -s http://127.0.0.1:8080/api/health           # 4. "version":"0.7.0"
+```
+
+## 9. Import legacy records (FR-11)
+
+Run this once on the workshop server, with the service stopped and a backup taken:
+
+```bash
+npm run import -- assets.csv requests.csv           # check only: nothing is saved
+npm run import -- assets.csv requests.csv --apply   # import the valid rows
+```
+
+`import-report.json` in the backup folder lists every rejected row and the reason.
+Asset columns: `barcode, model, category, section`. Request columns: `number, barcode,
+description, priority, status, logged_at, resolved_at`.

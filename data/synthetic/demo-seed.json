@@ -2,6 +2,7 @@
   "_note": "SYNTHETIC DEMO DATA ONLY. No real MINUSCA staff, assets or service requests. Passwords are demo-only and meet the 15-character rule (NFR-05).",
   "users": [
     { "id": "u-admin", "username": "admin.demo", "name": "Demo Administrator", "password": "river-cedar-lantern-41", "role": "ADMIN" },
+    { "id": "u-super", "username": "supervisor.demo", "name": "Demo Supervisor", "password": "granite-orchid-signal-73", "role": "ADMIN" },
     { "id": "u-tech", "username": "tech.demo", "name": "Demo Technician", "password": "copper-harbor-meadow-27", "role": "TECHNICIAN" },
     { "id": "u-viewer", "username": "viewer.demo", "name": "Demo Viewer", "password": "amber-delta-willow-58", "role": "VIEWER" }
   ],

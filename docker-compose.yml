@@ -3,7 +3,7 @@
 services:
   ams:
     build: .
-    image: ams:0.6.0
+    image: ams:0.7.0
     container_name: ams
     restart: unless-stopped
     ports:
